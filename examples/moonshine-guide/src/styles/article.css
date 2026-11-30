@@ -619,7 +619,8 @@
   }
   /* Editors stay selectable. */
   .mn-edit,
-  .mn-edit * {
+  .mn-edit *,
+  .mn-sg-in textarea {
     -webkit-user-select: text;
     user-select: text;
   }
@@ -2305,6 +2306,139 @@ body.mn-reordering {
 .mn-sg-keys {
   font-size: 0.8125rem;
   color: var(--text-2);
+}
+/* A suggestion drawn where its passage is (SuggestionInline): the proposed
+   change stands in for the passage, tinted and outlined, and the block
+   reads on around it. */
+.mn-sg-in {
+  scroll-margin: 6rem;
+}
+.mn-sg-in-text,
+.mn-sg-in.is-whole,
+.mn-sg-in.is-block {
+  background: var(--note-bg);
+  box-shadow: 0 0 0 1px var(--note-border);
+  border-radius: 3px;
+}
+.mn-sg-in-text {
+  transition: box-shadow 0.12s;
+  padding: 0.08em 0.2em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* Standing in for a whole paragraph, heading or list item: the outline sits
+   in the gutter, so the text stays where the block had it. */
+.mn-sg-in.is-whole,
+.mn-sg-in.is-block {
+  display: block;
+  padding: 0.4rem 0.7rem;
+  margin: -0.4rem -0.7rem;
+  border-radius: 5px;
+}
+.mn-sg-in.is-whole > .mn-sg-in-text {
+  background: none;
+  box-shadow: none;
+  padding: 0;
+}
+.mn-sg-in.is-block {
+  position: relative;
+  margin-bottom: 1rem;
+}
+.mn-sg-in.is-block > :last-child {
+  margin-bottom: 0;
+}
+/* Block-level markdown (a list, a table, code) is diffed as source. */
+.mn-sg-in-diff.is-source {
+  display: block;
+  font-family: var(--mono-font);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mn-sg-in-diff del {
+  color: var(--error);
+  background: var(--error-bg);
+  text-decoration-thickness: 1px;
+}
+.mn-sg-in-diff ins {
+  text-decoration: none;
+  background: var(--sg-ins-bg);
+  box-shadow: inset 0 -1px 0 var(--sg-ins-line);
+}
+.mn-sg-in .mn-sg-edit {
+  margin: 0.2rem 0;
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* The verdicts and the agent's reason: a small card in the right margin,
+   level with the line the suggestion starts on (no `top`: it keeps the
+   vertical position it would have had in the text). It sits past the reach
+   of a wide figure or table (--breakout), so a long reason hanging down
+   beside the next block does not cover it. */
+.mn-sg-rail {
+  position: absolute;
+  left: calc(100% + 2rem + 0.75rem);
+  z-index: 2;
+  /* Inline-level, so that position is on the suggestion's first line and
+     not under it. */
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  box-sizing: border-box;
+  width: min(15rem, calc((100vw - var(--article-width)) / 2 - 2.5rem));
+  padding: 0.45rem 0.55rem 0.5rem;
+  background: var(--fig-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: 400 0.8125rem/1.4 var(--heading-font);
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+  color: var(--text-2);
+  -webkit-user-select: none;
+  user-select: none;
+  transition: border-color 0.12s;
+}
+.mn-sg-rail-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.mn-sg-rail-buttons button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+/* Pointing at a suggestion's card picks out its passage, and the card. */
+.mn-sg-in:has(.mn-sg-rail:hover) > .mn-sg-rail,
+.mn-sg-in:has(.mn-sg-rail:focus-within) > .mn-sg-rail {
+  border-color: var(--accent);
+}
+.mn-sg-in:has(.mn-sg-rail:hover) > .mn-sg-in-text,
+.mn-sg-in:has(.mn-sg-rail:focus-within) > .mn-sg-in-text,
+.mn-sg-in.is-whole:has(.mn-sg-rail:hover),
+.mn-sg-in.is-whole:has(.mn-sg-rail:focus-within),
+.mn-sg-in.is-block:has(.mn-sg-rail:hover),
+.mn-sg-in.is-block:has(.mn-sg-rail:focus-within) {
+  box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px var(--accent-light);
+}
+/* No margin to spare: a row after the passage instead. */
+.mn-sg-rail.is-below {
+  position: static;
+  display: flex;
+  padding: 0;
+  background: none;
+  border: none;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.7rem;
+  width: auto;
+  margin: 0.35rem 0 0.45rem;
+}
+.mn-sg-in.is-whole > .mn-sg-rail.is-below,
+.mn-sg-in.is-block > .mn-sg-rail.is-below {
+  margin-bottom: 0;
 }
 .mn-hud-row {
   display: flex;

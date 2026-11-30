@@ -669,7 +669,8 @@
   cursor: grab;
 }
 
-/* SuggestionsSim: simulated suggestion cards and their JSON records. */
+/* SuggestionsSim: suggestions drawn in a sample passage (with the real
+   view's classes from article.css) and their JSON records. */
 .mn-sg-sim-bar {
   display: flex;
   align-items: center;
@@ -705,14 +706,9 @@
   border-radius: 6px;
   font-family: var(--body-font);
   font-size: 0.95rem;
-  line-height: 1.5;
+  line-height: 1.7;
 }
-.mn-sg-sim .mn-sg {
-  font-size: 0.875rem;
-}
-.mn-sg-sim .mn-sg-head,
-.mn-sg-sim .mn-sg-note,
-.mn-sg-sim .mn-sg-actions button {
+.mn-sg-sim .mn-sg-edit {
   font-size: 0.8125rem;
 }
 .mn-sg-sim-resolved {

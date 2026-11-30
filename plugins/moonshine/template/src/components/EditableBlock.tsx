@@ -10,6 +10,8 @@ import SuggestionCards from './SuggestionCards'
 // string — the anchor the whole editor hangs on. We type only what we read.
 type HastNode = {
   tagName?: string
+  // Suggestions this block shows as cards (set by lib/rehype-suggestions.ts).
+  data?: { mnSgCards?: string[] }
   position?: {
     start?: { offset?: number }
     end?: { offset?: number }
@@ -134,13 +136,16 @@ export default function EditableBlock({ node, children, className, ...rest }: Pr
     children,
     open.length > 0 && <CommentBadge key="mn-comments" open={open} onOpen={() => setHudOpen(true)} />,
   )
-  if (!isTopLevel) return element
-  // Suggestion cards sit after the block as a chrome sibling (the reorder and
-  // insert layers skip `.mn-chrome` children when mapping DOM to blocks).
+  // Suggestions are drawn where their passage is (SuggestionInline). The few
+  // that cannot be come here as cards, after the block as a chrome sibling
+  // (the reorder and insert layers skip `.mn-chrome` children when mapping
+  // DOM to blocks).
+  const cards = node?.data?.mnSgCards
+  if (!cards) return element
   return (
     <>
       {element}
-      <SuggestionCards start={start as number} end={end as number} />
+      <SuggestionCards ids={cards} />
     </>
   )
 }

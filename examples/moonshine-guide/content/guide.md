@@ -109,14 +109,14 @@ Comments accumulate by default, so you can leave notes and requests as you read 
 
 ## Suggestions from the agent
 
-Comments run from the author to the agent; :term[suggestions]{to=suggestions} run the other way. When you ask the agent for an editing pass or a `/critique` of prose you have been editing yourself, the agent does not overwrite your words. Instead, it writes proposed changes into `.feedback/suggestions/` using `scripts/suggest.mjs`, and each open suggestion appears as a card under the passage it refers to.
+Comments run from the author to the agent; :term[suggestions]{to=suggestions} run the other way. When you ask the agent for an editing pass or a `/critique` of prose you have been editing yourself, the agent does not overwrite your words. Instead, it writes proposed changes into `.feedback/suggestions/` using `scripts/suggest.mjs`, and each open suggestion is drawn in place of the passage it refers to, so the rest of the paragraph reads on around it.
 
 :::figure{id=suggestions}
 ### Reviewing proposed edits and remarks in place
-Try accepting, editing, or rejecting the proposed rewrite, and watch `content/guide.md` and the suggestion's JSON file update. The second card is a remark with no replacement text: you can edit the passage yourself, dismiss it, or send it back to the agent as a comment.
+Try accepting, editing, or rejecting the proposed rewrite, and watch `content/guide.md` and the suggestion's JSON file update. The second one is a remark with no replacement text: you can edit the passage yourself, dismiss it, or send it back to the agent as a comment.
 :::
 
-A suggestion with replacement text renders as a word-level diff with **Accept**, **Edit**, and **Reject**. Accepting applies the change through the same conflict-checked, auto-committing save path as any manual edit. When a finding needs your call, like an unverified number or a figure that disagrees with its caption, the agent leaves a remark with no replacement text, and **Send to agent** turns that remark into an ordinary comment in the inbox. The HUD toggle switches cards on and off, and offers **Accept all** and **Reject all**.
+A suggestion with replacement text stands in for its passage as a word-level diff. Accept (✓), edit (✎) and reject (×) sit beside it in the right margin with the agent's reason; in a narrow window, and in the figure above, they follow the passage instead. Accepting applies the change through the same conflict-checked, auto-committing save path as any manual edit. When a finding needs your call, like an unverified number or a figure that disagrees with its caption, the agent leaves a remark with no replacement text, and 💬 turns that remark into an ordinary comment in the inbox. The HUD toggle switches suggestions on and off, and offers **Accept all** and **Reject all**.
 
 Every verdict stays in the suggestion file, including `appliedText` when you rewrite a proposal before applying it. Before making another pass, the agent lists past verdicts so it stops re-proposing changes you rejected and matches the rewrites you kept.
 

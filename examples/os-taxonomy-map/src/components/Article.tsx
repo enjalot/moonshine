@@ -1,10 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown'
 import remarkDirective from 'remark-directive'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
 import rehypeTables from '../lib/rehype-tables'
+import rehypeSuggestions from '../lib/rehype-suggestions'
+import { locate } from '../lib/suggestions'
 import { Link } from 'react-router-dom'
 import directiveHandler from '../lib/directive-handler'
 import { useArticleStore } from '../store'
@@ -15,12 +17,13 @@ import ScrollyTour from './ScrollyTour'
 import Step from './Step'
 import EditableBlock from './EditableBlock'
 import EditableField from './EditableField'
+import SuggestionInline from './SuggestionInline'
 import EditChrome from './EditChrome'
 import BlockReorderLayer, { reorderInFlight } from './BlockReorderLayer'
 import InsertLayer from './InsertLayer'
 import MoonshineFooter from './MoonshineFooter'
-import { EditProvider, fnv1a } from '../lib/EditContext'
-import { FeedbackProvider } from '../lib/FeedbackContext'
+import { EDIT_ENABLED, EditProvider, fnv1a } from '../lib/EditContext'
+import { FeedbackProvider, useFeedback } from '../lib/FeedbackContext'
 import { topLevelBlocks } from '../lib/blocks'
 import { animateVerticalReorder } from '../lib/reorderTransition'
 import type { ArticleData } from '../lib/types'
@@ -121,6 +124,52 @@ function useArticleReorderTransition(
   )
 }
 
+// The markdown body. In dev, open suggestions for this article are drawn
+// where their passages are: rehypeSuggestions swaps each passage for an
+// <mn-suggestion> element and SuggestionInline renders it. A static build
+// folds EDIT_ENABLED to false and carries neither.
+function ArticleBody({ body, path }: { body: string; path: string }) {
+  const { caps, suggestions, showSuggestions } = useFeedback()
+  const items = useMemo(() => {
+    if (!EDIT_ENABLED || !caps.enabled || !showSuggestions) return []
+    return suggestions.flatMap((s) => {
+      if (s.status !== 'open' || s.path !== path) return []
+      const range = locate(s, body)
+      return range ? [{ id: s.id, range, hasChange: typeof s.replace === 'string' }] : []
+    })
+  }, [caps.enabled, showSuggestions, suggestions, path, body])
+
+  return (
+    <ReactMarkdown
+      remarkPlugins={[remarkGfm, remarkMath, remarkDirective, directiveHandler]}
+      rehypePlugins={
+        EDIT_ENABLED && items.length > 0
+          ? [[rehypeSuggestions, { body, items }], rehypeKatex, rehypeTables]
+          : [rehypeKatex, rehypeTables]
+      }
+      urlTransform={mediaUrl}
+      // react-markdown's Components type only enumerates known HTML
+      // tag names; our directive handler emits dashed custom tag
+      // names (mn-figure, mn-term, mn-inline-viz) that react-markdown
+      // happily looks up at runtime, so we widen the type here. The
+      // block tags map to EditableBlock for in-place editing in dev.
+      components={
+        {
+          ...editableComponents,
+          'mn-figure': Figure,
+          'mn-term': Term,
+          'mn-inline-viz': InlineViz,
+          'mn-scrolly-tour': ScrollyTour,
+          'mn-step': Step,
+          ...(EDIT_ENABLED ? { 'mn-suggestion': SuggestionInline } : null),
+        } as Record<string, unknown>
+      }
+    >
+      {body}
+    </ReactMarkdown>
+  )
+}
+
 export default function Article({ article, all }: Props) {
   const clearPinned = useArticleStore((s) => s.clearPinned)
   const articleRef = useRef<HTMLElement>(null)
@@ -168,28 +217,7 @@ export default function Article({ article, all }: Props) {
           )}
         </header>
 
-        <ReactMarkdown
-          remarkPlugins={[remarkGfm, remarkMath, remarkDirective, directiveHandler]}
-          rehypePlugins={[rehypeKatex, rehypeTables]}
-          urlTransform={mediaUrl}
-          // react-markdown's Components type only enumerates known HTML
-          // tag names; our directive handler emits dashed custom tag
-          // names (mn-figure, mn-term, mn-inline-viz) that react-markdown
-          // happily looks up at runtime, so we widen the type here. The
-          // block tags map to EditableBlock for in-place editing in dev.
-          components={
-            {
-              ...editableComponents,
-              'mn-figure': Figure,
-              'mn-term': Term,
-              'mn-inline-viz': InlineViz,
-              'mn-scrolly-tour': ScrollyTour,
-              'mn-step': Step,
-            } as Record<string, unknown>
-          }
-        >
-          {article.body}
-        </ReactMarkdown>
+        <ArticleBody body={article.body} path={article.path} />
 
         {(prev || next || article.series) && (
           <footer className="article-footer">

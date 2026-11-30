@@ -6,9 +6,12 @@ import './sims.css'
 // A local-state simulation of agent suggestions (FEEDBACK.md § Suggestions).
 // The real thing: after an editing pass or critique, an agent writes records
 // under .feedback/suggestions/<id>.json via scripts/suggest.mjs. In dev, each
-// open suggestion renders under its block as a word-diff card (Accept, Edit,
-// Reject) or as a remark with no replacement (Edit passage, Send to agent,
-// Dismiss). Applying writes into the markdown through the same conflict-checked,
+// open suggestion is drawn in place of its passage as a word diff (accept,
+// edit, reject), or marks the passage when it is a remark with no replacement
+// (edit the passage, send to the agent, dismiss). The verdicts sit in the
+// page's right margin; this pane has none, so they follow the passage, as
+// they do in a narrow window. It borrows the real view's classes
+// (SuggestionInline, article.css). Applying writes into the markdown through the same conflict-checked,
 // auto-committing save path as manual edits, and records the verdict (plus any
 // edited appliedText) so the agent can read the author's taste with --list.
 //
@@ -34,8 +37,8 @@ const SUGGESTIONS: SimSuggestion[] = [
     id: 'sg_mwdua1wf_001',
     ts: '2026-11-12T17:46:02Z',
     path: 'guide.md',
-    find: 'a crisp, fast, and compelling view of the loss surface — every',
-    replace: 'a view of the loss surface, and every',
+    find: 'a crisp, fast, and compelling view of the loss surface —',
+    replace: 'a view of the loss surface, and',
     note: 'Triadic adjective stack and an em dash.',
     source: 'editing pass',
   },
@@ -143,16 +146,164 @@ export default function SuggestionsSim(_props: FigureProps) {
   // Split passage so the just-applied text highlights in the markdown pane.
   const highlightIdx = changedSpan ? passage.indexOf(changedSpan) : -1
 
+  // The passage, cut at each open suggestion that still finds its text.
+  const segments: (string | SimSuggestion)[] = []
+  if (showCards) {
+    const placed = SUGGESTIONS.filter((s) => items[s.id].status === 'open' && passage.includes(s.find)).sort(
+      (x, y) => passage.indexOf(x.find) - passage.indexOf(y.find),
+    )
+    let from = 0
+    for (const s of placed) {
+      const at = passage.indexOf(s.find, from)
+      if (at < 0) continue
+      if (at > from) segments.push(passage.slice(from, at))
+      segments.push(s)
+      from = at + s.find.length
+    }
+    if (from < passage.length) segments.push(passage.slice(from))
+  } else {
+    segments.push(passage)
+  }
+
+  // One suggestion where its passage is, as SuggestionInline draws it.
+  function inline(s: SimSuggestion) {
+    const hasChange = typeof s.replace === 'string'
+    const isEditing = editingId === s.id
+    const isSending = sendingId === s.id
+    return (
+      <span key={s.id} className={`mn-sg-in${hasChange ? '' : ' is-remark'}`} onClick={() => setActiveId(s.id)}>
+        {isEditing ? (
+          <textarea
+            className="mn-sg-edit"
+            aria-label={hasChange ? 'Your version of the suggestion' : 'The passage'}
+            value={draft}
+            rows={3}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+        ) : (
+          <span className="mn-sg-in-text">
+            {hasChange ? (
+              <span className="mn-sg-in-diff">
+                {wordDiff(s.find, s.replace as string).map((part, i) =>
+                  part.kind === 'same' ? (
+                    <span key={i}>{part.text}</span>
+                  ) : part.kind === 'del' ? (
+                    <del key={i}>{part.text}</del>
+                  ) : (
+                    <ins key={i}>{part.text}</ins>
+                  ),
+                )}
+              </span>
+            ) : (
+              s.find
+            )}
+          </span>
+        )}
+        {isSending && (
+          <textarea
+            className="mn-sg-edit mn-sg-message"
+            aria-label="Message to the agent"
+            value={message}
+            rows={3}
+            onChange={(e) => setMessage(e.target.value)}
+          />
+        )}
+        <span className="mn-sg-rail is-below">
+          <span className="mn-sg-rail-buttons">
+            {isSending || isEditing ? (
+              <>
+                <button
+                  type="button"
+                  className="mn-edit-done"
+                  aria-label={isSending ? 'Send to the agent' : 'Apply your version'}
+                  title={isSending ? 'Send to the agent' : 'Apply your version'}
+                  disabled={isSending && !message.trim()}
+                  onClick={() => (isSending ? sendRemark(s, message) : applyReplacement(s, draft, draft !== s.replace))}
+                >
+                  <span aria-hidden>✓</span>
+                </button>
+                <button
+                  type="button"
+                  className="mn-edit-cancel"
+                  aria-label="Cancel"
+                  title="Cancel"
+                  onClick={() => (isSending ? setSendingId(null) : setEditingId(null))}
+                >
+                  <span aria-hidden>×</span>
+                </button>
+              </>
+            ) : (
+              <>
+                {hasChange && (
+                  <button
+                    type="button"
+                    className="mn-edit-done"
+                    aria-label="Accept the suggestion"
+                    title="Accept"
+                    onClick={() => applyReplacement(s, s.replace as string, false)}
+                  >
+                    <span aria-hidden>✓</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="mn-edit-cancel"
+                  aria-label={hasChange ? 'Edit the suggestion' : 'Edit the passage'}
+                  title={hasChange ? 'Edit the suggestion, then apply' : 'Edit the passage'}
+                  onClick={() => {
+                    setEditingId(s.id)
+                    setSendingId(null)
+                    setDraft(s.replace ?? s.find)
+                    setActiveId(s.id)
+                  }}
+                >
+                  <span aria-hidden>✎</span>
+                </button>
+                {!hasChange && (
+                  <button
+                    type="button"
+                    className="mn-edit-comment"
+                    aria-label="Send to the agent"
+                    title="Send to the agent as a comment"
+                    onClick={() => {
+                      setSendingId(s.id)
+                      setEditingId(null)
+                      setMessage(s.note)
+                      setActiveId(s.id)
+                    }}
+                  >
+                    💬
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="mn-edit-cancel"
+                  aria-label={hasChange ? 'Reject the suggestion' : 'Dismiss the remark'}
+                  title={hasChange ? 'Reject' : 'Dismiss'}
+                  onClick={() => rejectItem(s)}
+                >
+                  <span aria-hidden>×</span>
+                </button>
+              </>
+            )}
+          </span>
+          <span className="mn-sg-rail-note">{isSending ? 'Sent as a comment for the agent to pick up.' : s.note}</span>
+        </span>
+      </span>
+    )
+  }
+
   return (
     <div className="mn-sim mn-sg-sim">
       <p className="figure-hint">
         {openCount > 0
-          ? 'accept, edit, or reject the proposed rewrite, or send the remark back to the agent as a comment'
+          ? 'accept ✓, edit ✎, or reject × the proposed rewrite, or send the remark back to the agent with 💬'
           : 'every suggestion is resolved; the agent reads your decisions before its next pass'}
       </p>
 
       <div className="mn-sim-split">
-        {/* Author's view: passage + HUD switch + suggestion cards. */}
+        {/* Author's view: the HUD switch, and the passage with each open
+            suggestion drawn in place. */}
         <div>
           <div className="mn-sg-sim-bar">
             <span className="mn-sim-pane-name">Author · browser</span>
@@ -168,138 +319,8 @@ export default function SuggestionsSim(_props: FigureProps) {
           </div>
 
           <div className="mn-sg-sim-passage" aria-live="polite">
-            {passage}
+            {segments.map((seg, i) => (typeof seg === 'string' ? <span key={i}>{seg}</span> : inline(seg)))}
           </div>
-
-          {showCards && (
-            <div className="mn-sg-stack">
-              {SUGGESTIONS.map((s) => {
-                const st = items[s.id]
-                if (st.status !== 'open') return null
-                const hasChange = typeof s.replace === 'string'
-                const isEditing = editingId === s.id
-                const isSending = sendingId === s.id
-                return (
-                  <div
-                    key={s.id}
-                    className="mn-sg"
-                    onClick={() => setActiveId(s.id)}
-                  >
-                    <div className="mn-sg-head">
-                      <span>{hasChange ? 'suggested change' : 'remark'}</span>
-                      <span className="mn-sg-source">{s.source}</span>
-                    </div>
-
-                    {isEditing ? (
-                      <textarea
-                        className="mn-sg-edit"
-                        aria-label="Edit proposed replacement"
-                        value={draft}
-                        rows={3}
-                        onChange={(e) => setDraft(e.target.value)}
-                      />
-                    ) : hasChange ? (
-                      <p className="mn-sg-diff">
-                        {wordDiff(s.find, s.replace as string).map((part, i) =>
-                          part.kind === 'same' ? (
-                            <span key={i}>{part.text}</span>
-                          ) : part.kind === 'del' ? (
-                            <del key={i}>{part.text}</del>
-                          ) : (
-                            <ins key={i}>{part.text}</ins>
-                          ),
-                        )}
-                      </p>
-                    ) : (
-                      <p className="mn-sg-diff mn-sg-quote">{s.find}</p>
-                    )}
-
-                    {!isSending && <p className="mn-sg-note">{s.note}</p>}
-
-                    {isSending && (
-                      <textarea
-                        className="mn-sg-edit mn-sg-message"
-                        aria-label="Message to the agent"
-                        value={message}
-                        rows={3}
-                        onChange={(e) => setMessage(e.target.value)}
-                      />
-                    )}
-
-                    <div className="mn-sg-actions">
-                      {isSending ? (
-                        <>
-                          <button
-                            type="button"
-                            className="mn-sg-primary"
-                            disabled={!message.trim()}
-                            onClick={() => sendRemark(s, message)}
-                          >
-                            Send
-                          </button>
-                          <button type="button" onClick={() => setSendingId(null)}>
-                            Cancel
-                          </button>
-                        </>
-                      ) : isEditing ? (
-                        <>
-                          <button
-                            type="button"
-                            className="mn-sg-primary"
-                            onClick={() => applyReplacement(s, draft, draft !== s.replace)}
-                          >
-                            Apply
-                          </button>
-                          <button type="button" onClick={() => setEditingId(null)}>
-                            Cancel
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          {hasChange && (
-                            <button
-                              type="button"
-                              className="mn-sg-primary"
-                              onClick={() => applyReplacement(s, s.replace as string, false)}
-                            >
-                              Accept
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingId(s.id)
-                              setSendingId(null)
-                              setDraft(s.replace ?? s.find)
-                              setActiveId(s.id)
-                            }}
-                          >
-                            {hasChange ? 'Edit' : 'Edit passage'}
-                          </button>
-                          {!hasChange && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSendingId(s.id)
-                                setEditingId(null)
-                                setMessage(s.note)
-                                setActiveId(s.id)
-                              }}
-                            >
-                              Send to agent
-                            </button>
-                          )}
-                          <button type="button" onClick={() => rejectItem(s)}>
-                            {hasChange ? 'Reject' : 'Dismiss'}
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
 
           {anyResolved && (
             <div className="mn-sg-sim-resolved">

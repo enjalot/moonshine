@@ -783,9 +783,12 @@ honor). This loop is still-only — shine articles have no feedback surface.
 ## Suggestions: Changes the Author Decides On (dev only)
 
 The reverse of a comment. When a change is the author's call, propose it and
-let them accept, edit or reject it in the page. Each suggestion appears as a
-card under the passage it refers to, showing the change as a diff with your
-reason; a switch in the HUD (bottom right) shows and hides them.
+let them accept, edit or reject it in the page. Each suggestion is drawn in
+place of the passage it refers to, as a diff, with your reason and the
+accept, edit and reject buttons beside it in the margin; a switch in the HUD
+(bottom right) shows and hides them. Keep `find` inside one block (one
+paragraph, heading, list item): a suggestion that crosses blocks cannot be
+drawn in place and falls back to a card under the first of them.
 
 Propose, and do not apply, when:
 
