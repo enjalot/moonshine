@@ -428,7 +428,7 @@ svg .grid path { stroke: none; }
   <!-- Examples -->
   <h2>Examples</h2>
 
-  <p>Articles built with moonshine. Most are single self-contained HTML files (the <code>shine</code> flavor); the still guide, the curriculum map, and Moments use <code>still</code>, with React figures and markdown prose. The guide and curriculum map include their complete source projects. See <a href="https://syntagmatic.github.io/moonshine/index.html">syntagmatic's collection</a> for many more examples across different domains.</p>
+  <p>Articles built with moonshine. Most are single self-contained HTML files (the <code>shine</code> flavor); the still guide, the curriculum map, the screen-density article, and Moments use <code>still</code>, with React figures and markdown prose. The guide, curriculum map and screen-density article include their complete source projects. See <a href="https://syntagmatic.github.io/moonshine/index.html">syntagmatic's collection</a> for many more examples across different domains.</p>
 
   <div class="examples-list">
     <div class="example-card">
@@ -453,6 +453,19 @@ svg .grid path { stroke: none; }
         <div class="example-card-links">
           <a href="os-taxonomy-map/index.html">Read article</a>
           <a href="https://github.com/enjalot/moonshine/tree/main/examples/os-taxonomy-map">View source</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="example-card">
+      <a class="example-thumb" id="density-thumb" href="dimension-density/index.html" aria-label="How much fits in a square of screen?"></a>
+      <div>
+        <a class="example-card-title" href="dimension-density/index.html">How much fits in a square of screen?</a>
+        <p class="example-card-desc">A 10 &times; 10 &times; 10 cube of cells projects into about the same area as a 10 &times; 10 grid. Ten figures measure what turning, an open shell, flight and a fourth axis recover, with every count taken by rendering the cells, and a timed test the reader runs on themselves.</p>
+        <div class="example-card-tags">information density &middot; 3D and 4D projection &middot; canvas &middot; built with still</div>
+        <div class="example-card-links">
+          <a href="dimension-density/index.html">Read article</a>
+          <a href="https://github.com/enjalot/moonshine/tree/main/examples/dimension-density">View source</a>
         </div>
       </div>
     </div>
@@ -1088,6 +1101,55 @@ svg .grid path { stroke: none; }
     requestAnimationFrame(draw);
   }
   draw();
+})();
+
+// ─── Dimension-density thumbnail: a cube of cells, front layer in orange ───
+(function() {
+  const el = document.getElementById('density-thumb');
+  if (!el) return;
+  const canvas = document.createElement('canvas');
+  const s = 100, dpr = window.devicePixelRatio || 1;
+  canvas.width = s * dpr; canvas.height = s * dpr;
+  canvas.style.width = s + 'px'; canvas.style.height = s + 'px';
+  el.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const n = 6, pitch = 8.4, h = 0.36;
+  const yaw = -0.6, tilt = 0.45;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(tilt), sp = Math.sin(tilt);
+  // rotate about the vertical axis, then tip the top toward the viewer
+  const rot = (x, y, z) => [cy * x + sy * z, cp * y - sp * (-sy * x + cy * z), sp * y + cp * (-sy * x + cy * z)];
+  const cells = [];
+  for (let k = 0; k < n; k++) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const c = rot(i - (n - 1) / 2, j - (n - 1) / 2, k - (n - 1) / 2);
+    cells.push({ c, front: k === n - 1 });
+  }
+  cells.sort((a, b) => a.c[2] - b.c[2]);
+  const faces = [
+    { n: [1, 0, 0], u: [0, 1, 0], v: [0, 0, 1], shade: 0.78 },
+    { n: [0, 1, 0], u: [0, 0, 1], v: [1, 0, 0], shade: 1 },
+    { n: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0], shade: 0.9 },
+  ];
+  const mix = (rgb, k) => 'rgb(' + rgb.map((v) => Math.round(v * k)).join(',') + ')';
+  for (const cell of cells) {
+    for (const f of faces) {
+      const nr = rot(...f.n);
+      const sign = nr[2] > 0 ? 1 : -1;
+      const pts = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]) => {
+        const p = rot(
+          sign * h * f.n[0] + a * h * f.u[0] + b * h * f.v[0],
+          sign * h * f.n[1] + a * h * f.u[1] + b * h * f.v[1],
+          sign * h * f.n[2] + a * h * f.u[2] + b * h * f.v[2]);
+        return [50 + (cell.c[0] + p[0]) * pitch, 50 - (cell.c[1] + p[1]) * pitch];
+      });
+      ctx.fillStyle = mix(cell.front ? [221, 95, 27] : [92, 132, 196], f.shade);
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
 })();
 
 // ─── Moments thumbnail: binned map of flickering film tiles ───

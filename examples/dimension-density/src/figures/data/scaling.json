@@ -1,0 +1,360 @@
+{
+ "note": "Written by scripts/bake.ts. Cube side fixed at refSide px; counts are cells with at least `thresholds[i]` px showing.",
+ "refSide": 320,
+ "thresholds": [
+  16,
+  100,
+  576
+ ],
+ "outline": 172657,
+ "budget": [
+  10791,
+  1726,
+  299
+ ],
+ "tumbleSteps": 120,
+ "rows": [
+  {
+   "n": 4,
+   "cells": 64,
+   "grid": 16,
+   "flat": [
+    16,
+    16,
+    16
+   ],
+   "glance": [
+    {
+     "count": 64,
+     "fill": 0.5
+    },
+    {
+     "count": 64,
+     "fill": 0.5
+    },
+    {
+     "count": 60,
+     "fill": 0.4
+    }
+   ],
+   "tumble": [
+    {
+     "count": 64,
+     "fill": 0.9
+    },
+    {
+     "count": 64,
+     "fill": 0.9
+    },
+    {
+     "count": 64,
+     "fill": 0.8
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "cells": 216,
+   "grid": 36,
+   "flat": [
+    36,
+    36,
+    36
+   ],
+   "glance": [
+    {
+     "count": 216,
+     "fill": 0.4
+    },
+    {
+     "count": 216,
+     "fill": 0.33
+    },
+    {
+     "count": 116,
+     "fill": 0.5
+    }
+   ],
+   "tumble": [
+    {
+     "count": 216,
+     "fill": 0.9
+    },
+    {
+     "count": 216,
+     "fill": 0.8
+    },
+    {
+     "count": 216,
+     "fill": 0.4
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "cells": 512,
+   "grid": 64,
+   "flat": [
+    64,
+    64,
+    64
+   ],
+   "glance": [
+    {
+     "count": 512,
+     "fill": 0.33
+    },
+    {
+     "count": 447,
+     "fill": 0.33
+    },
+    {
+     "count": 169,
+     "fill": 1
+    }
+   ],
+   "tumble": [
+    {
+     "count": 512,
+     "fill": 0.9
+    },
+    {
+     "count": 512,
+     "fill": 0.7
+    },
+    {
+     "count": 296,
+     "fill": 1
+    }
+   ]
+  },
+  {
+   "n": 10,
+   "cells": 1000,
+   "grid": 100,
+   "flat": [
+    100,
+    100,
+    100
+   ],
+   "glance": [
+    {
+     "count": 1000,
+     "fill": 0.25
+    },
+    {
+     "count": 552,
+     "fill": 0.4
+    },
+    {
+     "count": 109,
+     "fill": 1
+    }
+   ],
+   "tumble": [
+    {
+     "count": 1000,
+     "fill": 0.8
+    },
+    {
+     "count": 1000,
+     "fill": 0.5
+    },
+    {
+     "count": 360,
+     "fill": 1
+    }
+   ]
+  },
+  {
+   "n": 12,
+   "cells": 1728,
+   "grid": 144,
+   "flat": [
+    144,
+    144,
+    144
+   ],
+   "glance": [
+    {
+     "count": 1728,
+     "fill": 0.2
+    },
+    {
+     "count": 518,
+     "fill": 0.5
+    },
+    {
+     "count": 34,
+     "fill": 1
+    }
+   ],
+   "tumble": [
+    {
+     "count": 1728,
+     "fill": 0.7
+    },
+    {
+     "count": 1648,
+     "fill": 0.33
+    },
+    {
+     "count": 528,
+     "fill": 1
+    }
+   ]
+  },
+  {
+   "n": 16,
+   "cells": 4096,
+   "grid": 256,
+   "flat": [
+    256,
+    256,
+    0
+   ],
+   "glance": [
+    {
+     "count": 3803,
+     "fill": 0.2
+    },
+    {
+     "count": 750,
+     "fill": 0.5
+    },
+    {
+     "count": 1,
+     "fill": 1
+    }
+   ],
+   "tumble": [
+    {
+     "count": 4096,
+     "fill": 0.6
+    },
+    {
+     "count": 2080,
+     "fill": 0.5
+    },
+    {
+     "count": 4,
+     "fill": 1
+    }
+   ]
+  },
+  {
+   "n": 20,
+   "cells": 8000,
+   "grid": 400,
+   "flat": [
+    400,
+    400,
+    0
+   ],
+   "glance": [
+    {
+     "count": 4111,
+     "fill": 0.25
+    },
+    {
+     "count": 1141,
+     "fill": 1
+    },
+    {
+     "count": 0,
+     "fill": 1
+    }
+   ],
+   "tumble": [
+    {
+     "count": 8000,
+     "fill": 0.4
+    },
+    {
+     "count": 2168,
+     "fill": 1
+    },
+    {
+     "count": 0,
+     "fill": 1
+    }
+   ]
+  },
+  {
+   "n": 24,
+   "cells": 13824,
+   "grid": 576,
+   "flat": [
+    576,
+    576,
+    0
+   ],
+   "glance": [
+    {
+     "count": 3639,
+     "fill": 0.33
+    },
+    {
+     "count": 599,
+     "fill": 1
+    },
+    {
+     "count": 0,
+     "fill": 1
+    }
+   ],
+   "tumble": [
+    {
+     "count": 12740,
+     "fill": 0.33
+    },
+    {
+     "count": 2312,
+     "fill": 0.8
+    },
+    {
+     "count": 0,
+     "fill": 1
+    }
+   ]
+  },
+  {
+   "n": 32,
+   "cells": 32768,
+   "grid": 1024,
+   "flat": [
+    1024,
+    1024,
+    0
+   ],
+   "glance": [
+    {
+     "count": 3938,
+     "fill": 0.5
+    },
+    {
+     "count": 63,
+     "fill": 1
+    },
+    {
+     "count": 0,
+     "fill": 1
+    }
+   ],
+   "tumble": [
+    {
+     "count": 16960,
+     "fill": 0.33
+    },
+    {
+     "count": 2108,
+     "fill": 1
+    },
+    {
+     "count": 0,
+     "fill": 1
+    }
+   ]
+  }
+ ]
+}
