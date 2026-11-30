@@ -1,0 +1,2565 @@
+/* Article-shaped layout: a 740px column of prose with figures that can
+   break out wider via .figure-wide. Mirrors the look in
+   plugins/moonshine/ARTICLE.md so a reader can't tell which command
+   produced an article from the chrome alone. */
+
+.article {
+  max-width: var(--article-width);
+  margin: 0 auto;
+  padding: 2rem 1.25rem 6rem;
+  /* How far a wide figure or table reaches past the prose column on each
+     side: 2rem where the window has room, less on a narrow one (a small
+     tablet held upright), never past the window's edge. The percentage is
+     the column's width wherever this is used. */
+  --breakout: min(2rem, max(0px, (100vw - 100%) / 2 - 1rem));
+}
+
+.article h1,
+.article h2,
+.article h3 {
+  font-family: var(--heading-font);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.article h1 {
+  font-size: 2.5rem;
+  margin: 0 0 0.5rem;
+}
+.article h2 {
+  font-size: 1.5rem;
+  margin: 3rem 0 1rem;
+}
+.article h3 {
+  font-size: 1.15rem;
+  margin: 2rem 0 0.75rem;
+}
+
+.article p {
+  margin: 0 0 1rem;
+}
+
+.article a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.article code {
+  font-family: var(--mono-font);
+  font-size: 0.9em;
+  background: var(--accent-light);
+  padding: 0 0.3em;
+  border-radius: 3px;
+}
+
+.article pre {
+  background: var(--fig-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1rem;
+  overflow-x: auto;
+  font-family: var(--mono-font);
+  font-size: 0.9rem;
+}
+/* Inline code is 0.9em, which in a 0.85rem caption lands at 12.2px. */
+.figure-caption code,
+.figure-hint code {
+  font-size: 0.8125rem;
+}
+.article pre code {
+  background: none;
+  padding: 0;
+}
+
+.article blockquote {
+  border-left: 3px solid var(--border);
+  padding-left: 1rem;
+  margin: 1rem 0;
+  color: var(--text-2);
+}
+
+.lede {
+  font-family: var(--heading-font);
+  font-size: 1.15rem;
+  color: var(--text-2);
+  margin: 0 0 2rem;
+}
+
+/* Tables ---------------------------------------------------------------
+   GFM tables are wrapped by lib/rehype-tables.ts in <div class="mn-table">.
+   The wrapper scrolls sideways when the table is wider than the column;
+   the <table> keeps real table layout. Horizontal rules only, sans type a
+   step smaller than prose, tabular figures, numeric columns right-aligned
+   (`td.num`, detected from the column's contents). */
+
+.mn-table {
+  margin: 1.75rem 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  /* Fade edges hint that a too-wide table scrolls. Painted by the
+     background so they move with the scroll position. */
+  background:
+    linear-gradient(to right, var(--bg) 30%, transparent) left / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--bg) 30%, transparent) right / 2rem 100% no-repeat local,
+    linear-gradient(to right, var(--shadow-edge), transparent) left / 0.75rem 100% no-repeat scroll,
+    linear-gradient(to left, var(--shadow-edge), transparent) right / 0.75rem 100% no-repeat scroll;
+}
+
+/* Six or more columns: break out of the prose column like .figure-wide. */
+.mn-table-wide {
+  margin-left: calc(-1 * var(--breakout));
+  margin-right: calc(-1 * var(--breakout));
+  padding: 0 var(--breakout);
+}
+
+.article table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--heading-font);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.article th,
+.article td {
+  padding: 0.5rem 0.9rem;
+  text-align: left;
+  vertical-align: top;
+}
+.article th:first-child,
+.article td:first-child {
+  padding-left: 0;
+}
+.article th:last-child,
+.article td:last-child {
+  padding-right: 0;
+}
+
+.article thead th {
+  font-weight: 600;
+  font-size: 0.8rem;
+  letter-spacing: 0.01em;
+  color: var(--text-2);
+  vertical-align: bottom;
+  border-bottom: 1.5px solid var(--text-2);
+}
+
+.article tbody td {
+  border-bottom: 1px solid var(--border);
+}
+.article tbody tr:last-child td {
+  border-bottom: none;
+}
+.article tbody tr:hover td {
+  background: var(--row-hover);
+}
+
+/* Numbers: right-aligned so place values line up; never wrapped. */
+.article th.num,
+.article td.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Explicit GFM alignment (`---:`, `:---:`) always wins. */
+.article th[align='right'],
+.article td[align='right'] {
+  text-align: right;
+}
+.article th[align='center'],
+.article td[align='center'] {
+  text-align: center;
+}
+
+/* Bold in a cell usually marks the winner of a comparison. */
+.article td strong {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.article td code {
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+.article table + p,
+.mn-table + p {
+  margin-top: 0;
+}
+
+/* Figures ------------------------------------------------------------ */
+
+.figure {
+  margin: 2rem 0;
+  padding: 1.5rem;
+  background: var(--fig-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  overflow: hidden;
+}
+
+/* SourceEditor keeps its controls in a right-hand rail. While a figure
+   title or caption is open, let that rail escape the figure's decorative
+   boundary instead of clipping it. */
+.figure:has(.mn-edit) {
+  overflow: visible;
+}
+
+.figure-wide {
+  margin-left: calc(-1 * var(--breakout));
+  margin-right: calc(-1 * var(--breakout));
+}
+
+.figure-hovered {
+  border-color: var(--accent);
+}
+
+.figure-pinned {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-light);
+}
+
+.figure-caption {
+  font-family: var(--heading-font);
+  font-size: 0.85rem;
+  color: var(--text-2);
+  margin-top: 0.75rem;
+}
+.figure-caption p {
+  margin: 0;
+}
+
+/* Figure title: a leading heading inside the :::figure directive renders
+   above the figure. Whatever heading level the author wrote, it displays
+   at one consistent size — the level carries no meaning inside a figure. */
+.figure-title :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--heading-font);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0 0 0.75rem;
+}
+
+/* Interaction hint under a figure's canvas, above the caption. */
+.figure-hint {
+  font-family: var(--heading-font);
+  font-size: 0.8125rem; /* 13px: the smallest text a reader is given */
+  color: var(--text-2);
+  margin: 0.35rem 0 0;
+}
+
+.figure-missing {
+  background: var(--error-bg);
+  border-color: var(--error-border);
+  color: var(--error);
+}
+
+/* Inline term button ------------------------------------------------- */
+
+.term {
+  font: inherit;
+  color: var(--accent);
+  background: transparent;
+  border: none;
+  border-bottom: 1px dotted var(--accent);
+  padding: 0 1px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  border-radius: 2px;
+}
+.term:hover,
+.term-hovered {
+  background: var(--accent-light);
+}
+.term-pinned {
+  background: var(--accent-light);
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+}
+.term-static {
+  color: var(--text);
+  border-bottom: 1px dotted var(--text-2);
+  cursor: default;
+}
+.term:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Inline visualization ----------------------------------------------- */
+
+.inline-viz {
+  display: inline-block;
+  vertical-align: middle;
+  margin: 0 0.2rem;
+  line-height: 0;
+}
+
+.inline-viz-missing {
+  color: var(--error);
+  background: var(--error-bg);
+  border: 1px solid var(--error-border);
+  border-radius: 3px;
+  padding: 0 4px;
+  font-size: 0.85em;
+  line-height: normal;
+}
+
+/* Series index cards ------------------------------------------------- */
+
+.card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin: 2rem 0;
+}
+
+.article a.card,
+.article a.card:hover {
+  text-decoration: none;
+  color: inherit;
+}
+
+.card {
+  display: block;
+  background: var(--fig-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1.25rem 1.5rem;
+  transition: border-color 0.15s;
+}
+.card:hover {
+  border-color: var(--accent);
+}
+
+.card-number {
+  font-family: var(--mono-font);
+  font-size: 0.8rem;
+  color: var(--text-2);
+}
+.card-title {
+  font-family: var(--heading-font);
+  font-weight: 700;
+  font-size: 1.2rem;
+  color: var(--text);
+  margin-bottom: 0.4rem;
+}
+.card-desc {
+  font-size: 0.95rem;
+  color: var(--text-2);
+  margin: 0;
+}
+.card-tags {
+  font-family: var(--heading-font);
+  font-size: 0.8125rem;
+  color: var(--accent);
+  margin-top: 0.6rem;
+}
+
+/* Footer ------------------------------------------------------------- */
+
+.article-footer {
+  margin-top: 4rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--border);
+  font-family: var(--heading-font);
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+.article-footer a {
+  color: var(--text-2);
+}
+.article-footer p {
+  margin: 0 0 0.5rem;
+}
+
+/* Moonshine attribution -------------------------------------------- */
+
+.moonshine-footer {
+  margin-top: 4rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+  font-family: var(--heading-font);
+  font-size: 0.8125rem;
+  color: var(--text-2);
+}
+.moonshine-footer p {
+  margin: 0;
+}
+.article .moonshine-footer a {
+  color: var(--text-2);
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+}
+.article .moonshine-footer a:hover {
+  text-decoration-color: var(--text-2);
+}
+
+@media (max-width: 640px) {
+  .article h1 {
+    font-size: 1.75rem;
+  }
+  .figure-wide {
+    margin-left: 0;
+    margin-right: 0;
+  }
+  .mn-table-wide {
+    margin-left: -1.25rem;
+    margin-right: -1.25rem;
+    padding: 0 1.25rem;
+  }
+}
+
+/* In-place markdown editor (dev only) ------------------------------------
+   These styles only ever apply when the EditContext is enabled, i.e. under
+   `npm run dev`. A production build never adds the `mn-block`/`mn-edit`
+   classes, so this block is inert in static exports. */
+
+/* A whisper of an affordance on plain hover (dev only — the mn-block
+   class is never added in static builds): a faint left rule says "this
+   block can be edited" without suggesting a click does anything yet.
+   Innermost block only, mirroring the armed rule below. */
+.mn-block {
+  /* Anchors the absolutely-positioned unaddressed-comment badge. */
+  position: relative;
+  border-radius: 4px;
+  transition: background 0.12s, box-shadow 0.12s;
+}
+.mn-block:hover:not(:has(.mn-block:hover)) {
+  box-shadow: -0.6rem 0 0 0 var(--border);
+}
+
+/* Reveal block boundaries only while Cmd/Ctrl is held ("armed"), so the
+   page reads as normal prose until the author signals intent to edit. */
+.mn-block-armed {
+  cursor: pointer;
+}
+/* Highlight only the innermost armed block under the cursor — :hover also
+   matches ancestors (the ul around a hovered li), but the click opens the
+   innermost block, so the outline should agree with what will happen. */
+.mn-block-armed:hover:not(:has(.mn-block-armed:hover)) {
+  background: var(--accent-light);
+  /* A left rule marks where this editable block begins and ends. */
+  box-shadow: -0.6rem 0 0 0 var(--accent), inset 0.15rem 0 0 0 var(--accent);
+}
+
+/* Badge in the right margin of a block that has unaddressed comments.
+   Clicking it opens the authorship HUD where the comment text lives. */
+.mn-block-comments {
+  position: absolute;
+  top: 0;
+  right: -2.4rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  cursor: pointer;
+  opacity: 0.65;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.mn-block-comments:hover,
+.mn-block-comments:focus-visible {
+  opacity: 1;
+}
+.mn-block-comments-count {
+  font-family: var(--heading-font);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--bg);
+  background: var(--accent);
+  border-radius: 999px;
+  padding: 0 0.3rem;
+  margin-left: 0.15rem;
+  vertical-align: top;
+}
+
+.mn-edit {
+  display: block;
+  position: relative;
+  margin: 0 0 1rem;
+}
+
+.mn-edit-textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--mono-font);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--text);
+  background: var(--fig-bg);
+  border: 1px solid var(--accent);
+  border-radius: 5px;
+  padding: 0.7rem 0.85rem;
+  resize: none;
+  overflow: hidden;
+  box-shadow: 0 0 0 3px var(--accent-light);
+}
+.mn-edit-textarea:focus {
+  outline: none;
+}
+
+/* Field editor (title/lede from frontmatter) borrows the heading font so
+   the edit surface echoes what it replaces. */
+.mn-edit-field .mn-edit-textarea {
+  font-family: var(--heading-font);
+  font-size: 1.25rem;
+}
+
+/* The control rail floats in the right margin, so opening the editor never
+   steals width from the block. Save on top, then comment/move, then help. */
+.mn-edit-bar {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 0.55rem);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  width: max-content;
+}
+
+.mn-edit-done {
+  font-family: var(--heading-font);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  width: 1.7rem;
+  height: 1.7rem;
+  color: var(--on-accent);
+  background: var(--accent);
+  border: none;
+  border-radius: 4px;
+  padding: 0;
+  cursor: pointer;
+}
+.mn-edit-done:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.mn-edit-cancel {
+  font-family: var(--heading-font);
+  font-size: 1rem;
+  line-height: 1;
+  width: 1.7rem;
+  height: 1.7rem;
+  color: var(--text-2);
+  background: var(--fig-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0;
+  cursor: pointer;
+}
+.mn-edit-cancel:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.mn-edit-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.08rem;
+  font-family: var(--mono-font);
+  font-size: 0.72rem;
+  line-height: 1.25;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+/* Where the window has no margin beside the column (a phone, a small
+   tablet held upright), the rail would hang off the screen: it becomes a
+   row under the editor instead. */
+@media (max-width: 880px) {
+  .mn-edit-bar {
+    position: static;
+    flex-direction: row;
+    width: auto;
+    margin-top: 0.45rem;
+    gap: 0.5rem;
+  }
+  .mn-edit-bar .mn-edit-move {
+    flex-direction: row;
+  }
+  .mn-edit-hint {
+    flex-direction: row;
+    gap: 0.6rem;
+    margin-left: auto;
+  }
+}
+
+/* Touch editing (dev only; see lib/touchHold.ts) ---------------------- */
+
+/* The block a touch-and-hold took, shown as hover shows it for a mouse. */
+.mn-block[data-held],
+.mn-editable-figure[data-held] {
+  background: var(--accent-light);
+  box-shadow: -0.6rem 0 0 0 var(--accent), inset 0.15rem 0 0 0 var(--accent);
+}
+
+@media (pointer: coarse) {
+  /* Holding a finger on text would otherwise start the browser's own
+     selection and its callout menu, on top of the editor the hold opens. */
+  .mn-block,
+  .mn-editable-figure {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  /* Editors stay selectable. */
+  .mn-edit,
+  .mn-edit * {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  /* Safari on iOS zooms the page when a focused field's text is under
+     16px, and does not zoom back. */
+  .mn-edit-textarea,
+  .mn-chrome textarea,
+  .mn-chrome input:not([type='range'], [type='checkbox'], [type='radio']),
+  .mn-knobs input:not([type='range'], [type='checkbox'], [type='radio']),
+  .mn-knobs select,
+  .mn-diagram-arrange input:not([type='range'], [type='checkbox'], [type='radio']),
+  .mn-diagram-arrange textarea,
+  .mn-diagram-arrange select {
+    font-size: 16px;
+  }
+  /* Finger-sized targets. */
+  .mn-edit-done,
+  .mn-edit-cancel,
+  .mn-edit-comment,
+  .mn-edit-move button {
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+  }
+  /* No keys to hint at. */
+  .mn-edit-hint {
+    display: none;
+  }
+  .mn-insert .mn-insert-plus {
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 1.3rem;
+  }
+  .mn-insert .mn-insert-menu button {
+    min-height: 2.25rem;
+    padding-left: 0.8rem;
+    padding-right: 0.8rem;
+  }
+}
+
+/* Dev-only edit chrome: hint pill, undo toast, draft recovery -------- */
+
+.mn-chrome {
+  font-family: var(--heading-font);
+  font-size: 0.8rem;
+  color: var(--text-2);
+}
+
+.mn-hint-pill,
+.mn-undo-toast {
+  position: fixed;
+  right: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--fig-bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.35rem 0.9rem;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  z-index: 40;
+}
+
+.mn-hint-pill {
+  bottom: 1rem;
+}
+
+.mn-hint-pill kbd {
+  font-family: var(--mono-font);
+  font-size: 0.75em;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 0 0.25em;
+  background: var(--bg);
+}
+
+.mn-hint-pill button {
+  font: inherit;
+  border: none;
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+  padding: 0 0.1rem;
+  line-height: 1;
+}
+
+/* On a phone the hint wraps to two lines: it keeps to the window, and the
+   HUD above it moves up to clear it. */
+@media (max-width: 560px) {
+  .mn-hint-pill {
+    left: 1rem;
+    border-radius: 14px;
+  }
+  body:has(.mn-hint-pill) .mn-hud {
+    bottom: 4.4rem;
+  }
+}
+
+/* Bottom-center so it never stacks with the hint pill or the HUD, which
+   both live in the bottom-right corner. */
+.mn-undo-toast {
+  bottom: 1rem;
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.mn-undo-toast button {
+  font: inherit;
+  font-weight: 600;
+  border: none;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  padding: 0;
+}
+
+.mn-draft-recovery {
+  position: fixed;
+  right: 1rem;
+  bottom: 6rem;
+  width: min(26rem, calc(100vw - 2rem));
+  background: var(--fig-bg);
+  border: 1px solid var(--error-border);
+  border-radius: 8px;
+  padding: 0.8rem 1rem;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  z-index: 41;
+}
+
+.mn-draft-recovery p {
+  margin: 0 0 0.5rem;
+  color: var(--error);
+}
+
+.mn-draft-recovery textarea {
+  width: 100%;
+  font-family: var(--mono-font);
+  font-size: 0.8rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.4rem;
+  resize: vertical;
+}
+
+.mn-draft-recovery-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.mn-draft-recovery-actions button {
+  font: inherit;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 4px;
+  padding: 0.15rem 0.7rem;
+  cursor: pointer;
+}
+
+/* Dev-only figure knob panel ------------------------------------------ */
+
+/* Visually a tool, not content: tinted background + dashed border set
+   the panel apart from the figure canvas above and the caption below,
+   so it can't read as part of the article. */
+.mn-knobs {
+  font-family: var(--heading-font);
+  font-size: 0.8rem;
+  color: var(--text-2);
+  background: var(--bg);
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.8rem;
+}
+
+.mn-knobs-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.4rem;
+}
+
+.mn-knobs-title code {
+  background: none;
+  padding: 0;
+}
+
+.mn-knobs-title button {
+  font: inherit;
+  border: none;
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.mn-knob {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.25rem 0;
+}
+
+.mn-knob-name {
+  font-family: var(--mono-font);
+  font-size: 0.75rem;
+  min-width: 5.5rem;
+}
+
+.mn-knob input[type='range'] {
+  flex: 1;
+  accent-color: var(--accent);
+}
+
+.mn-knob input[type='number'],
+.mn-knob input[type='text'] {
+  font-family: var(--mono-font);
+  font-size: 0.75rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.15rem 0.35rem;
+}
+
+.mn-knob input[type='number'] {
+  width: 5.5rem;
+}
+
+.mn-knobs-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.mn-knobs-actions button {
+  font: inherit;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 4px;
+  padding: 0.15rem 0.7rem;
+  cursor: pointer;
+}
+
+.mn-knobs-actions button:first-child {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.mn-knobs-empty {
+  margin: 0;
+}
+
+/* Dev-only diagram arrange bar ---------------------------------------- */
+
+/* Dragology sets touch-action: none on its whole svg, which on a phone
+   stops a swipe over a figure (or a diagram readers can't drag at all)
+   from scrolling the page. Only what can be dragged keeps it: Dragology
+   gives those elements cursor: grab. */
+/* Text inside a DragFigure is scaled with the drawing. Dividing by the
+   scale (set by DragFigure) holds it at 13px on screen at every width. */
+.mn-drag-figure {
+  --mn-fig-text: calc(13px / var(--mn-drag-k, 1));
+}
+
+.mn-drag-figure > svg,
+.mn-diagram-flow > svg,
+.mn-reorder-overlay > svg {
+  touch-action: pan-x pan-y pinch-zoom !important;
+}
+.mn-drag-figure svg [style*='grab'] {
+  touch-action: none;
+}
+
+/* Dev only: a drawing that threw, contained to its figure. */
+.mn-drag-error {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  font-family: var(--heading-font);
+  font-size: 0.85rem;
+  color: var(--error);
+  background: var(--error-bg);
+  border: 1px solid var(--error-border);
+  border-radius: 4px;
+}
+
+/* Diagrams (DiagramFigure: live SVG drawn by Dragology, incl. kind=diagram)
+   Diagram nodes and edges are drawn from the tokens, so they follow
+   light/dark and the article's type with no baking. Readers never get
+   pan/zoom: wheel and drag fall through to the page. */
+
+.mn-diagram-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+/* Too wide even at the label floor: scroll like a wide table, with the
+   same edge shading (DiagramFigure adds .is-scrolling). */
+.mn-diagram-scroll.is-scrolling {
+  background:
+    linear-gradient(to right, var(--fig-bg) 30%, transparent) left / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--fig-bg) 30%, transparent) right / 2rem 100% no-repeat local,
+    linear-gradient(to right, var(--shadow-edge), transparent) left / 0.75rem 100% no-repeat scroll,
+    linear-gradient(to left, var(--shadow-edge), transparent) right / 0.75rem 100% no-repeat scroll;
+}
+.mn-diagram-scroll-hint {
+  position: sticky;
+  left: 0;
+  margin: 0.25rem 0 0;
+  font-family: var(--heading-font);
+  font-size: 0.8125rem;
+  color: var(--text-2);
+}
+.mn-diagram-flow {
+  position: relative;
+  width: 100%;
+}
+/* Diagrams drawn as SVG (diagram/draw.tsx), for readers and the editor. */
+.mn-diagram-flow > svg {
+  display: block;
+}
+.mn-dg-shape {
+  fill: var(--fig-bg);
+  stroke: var(--text);
+  stroke-width: 1.25;
+  transition: fill 0.2s, stroke 0.2s;
+}
+.mn-dg-label {
+  font-family: var(--heading-font);
+  font-size: 15px;
+  font-weight: 500;
+  fill: var(--text);
+}
+.mn-dg-node[data-kind='data'] .mn-dg-shape {
+  stroke: var(--text-2);
+  stroke-dasharray: 5 3.5;
+}
+.mn-dg-node[data-kind='store'] .mn-dg-shape {
+  fill: var(--accent-light);
+  stroke: var(--text-2);
+}
+.mn-dg-node[data-kind='external'] .mn-dg-shape {
+  stroke: var(--text-2);
+  stroke-dasharray: 0.5 3;
+  stroke-linecap: round;
+  stroke-width: 1.6;
+}
+.mn-dg-node[data-kind='external'] .mn-dg-label {
+  fill: var(--text-2);
+}
+.mn-dg-shape-inner {
+  display: none;
+}
+.mn-dg-node[data-kind='decision'] .mn-dg-shape {
+  stroke-width: 1;
+}
+.mn-dg-node[data-kind='decision'] .mn-dg-shape-inner {
+  display: inline;
+}
+.mn-dg-node[data-kind='accent'] .mn-dg-shape {
+  fill: var(--accent-light);
+  stroke: var(--accent);
+}
+.mn-dg-node[data-kind='note'] .mn-dg-shape {
+  fill: var(--note-bg);
+  stroke: var(--note-border);
+}
+.mn-dg-node[data-kind='note'] .mn-dg-label {
+  font-weight: 400;
+}
+/* Tiles: a node with an icon. The glyph is drawn in the node's tone over a
+   pale wash of it; the label sits outside the tile. */
+.mn-dg-node {
+  --dg-tone: var(--text);
+}
+.mn-dg-node[data-on~='tone-flow'],
+.mn-diagram-swatch[data-tone='flow'],
+.mn-dg-glyph-inline[data-tone='flow'] {
+  --dg-tone: var(--dg-flow);
+}
+.mn-dg-node[data-on~='tone-data'],
+.mn-diagram-swatch[data-tone='data'],
+.mn-dg-glyph-inline[data-tone='data'] {
+  --dg-tone: var(--dg-data);
+}
+.mn-dg-node[data-on~='tone-control'],
+.mn-diagram-swatch[data-tone='control'],
+.mn-dg-glyph-inline[data-tone='control'] {
+  --dg-tone: var(--dg-control);
+}
+.mn-dg-node[data-on~='tone-access'],
+.mn-diagram-swatch[data-tone='access'],
+.mn-dg-glyph-inline[data-tone='access'] {
+  --dg-tone: var(--dg-access);
+}
+.mn-dg-node[data-kind='tile'] .mn-dg-shape {
+  stroke: var(--border);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 1px 1.5px var(--shadow-edge));
+}
+.mn-dg-node[data-on~='dashed'] .mn-dg-shape {
+  stroke: var(--text-2);
+  stroke-dasharray: 5 3.5;
+  filter: none;
+}
+.mn-dg-glyph {
+  color: var(--dg-tone, var(--text));
+  fill: color-mix(in srgb, currentColor 14%, transparent);
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.mn-dg-glyph * {
+  vector-effect: non-scaling-stroke;
+}
+.mn-dg-glyph-line {
+  fill: none;
+}
+.mn-dg-glyph-text {
+  font-family: var(--heading-font);
+  font-size: 15px;
+  font-weight: 600;
+  fill: var(--dg-tone, var(--text));
+  stroke: none;
+}
+.mn-dg-glyph-inline {
+  --dg-tone: var(--text);
+  vertical-align: -0.18em;
+}
+.mn-dg-tile-label {
+  font-family: var(--heading-font);
+  font-size: 15px; /* same as a box label: the 13px floor is measured against it */
+  font-weight: 500;
+  fill: var(--text);
+}
+.mn-dg-node[data-on~='dashed'] .mn-dg-tile-label {
+  fill: var(--text-2);
+}
+.mn-dg-badge rect {
+  fill: var(--text);
+}
+.mn-dg-badge text {
+  font-family: var(--heading-font);
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--bg);
+}
+.mn-dg-halo {
+  fill: none;
+  stroke: var(--accent-light);
+  stroke-width: 6;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.mn-dg-node[data-on~='active'] .mn-dg-halo {
+  opacity: 1;
+}
+.mn-dg-node[data-on~='active'] .mn-dg-shape {
+  fill: var(--accent-light);
+  stroke: var(--accent);
+}
+.mn-dg-node[data-on~='detail'] {
+  cursor: help;
+  outline: none;
+}
+.mn-dg-node[data-on~='detail']:focus-visible .mn-dg-halo {
+  opacity: 1;
+}
+.mn-dg-detail {
+  position: absolute;
+  transform: translateX(-50%);
+  z-index: 10;
+  width: max-content;
+  max-width: 260px;
+  padding: 0.45rem 0.6rem;
+  font-family: var(--heading-font);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--fig-bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  box-shadow: 0 4px 14px var(--shadow-edge);
+  pointer-events: none;
+}
+.mn-dg-group,
+.mn-dg-group-label {
+  --dg-zone: var(--border);
+  --dg-zone-ink: var(--text-2);
+}
+.mn-dg-group[data-on~='tone-flow'],
+.mn-dg-group-label[data-on~='tone-flow'] {
+  --dg-zone: var(--dg-flow);
+  --dg-zone-ink: var(--dg-flow);
+}
+.mn-dg-group[data-on~='tone-data'],
+.mn-dg-group-label[data-on~='tone-data'] {
+  --dg-zone: var(--dg-data);
+  --dg-zone-ink: var(--dg-data);
+}
+.mn-dg-group[data-on~='tone-control'],
+.mn-dg-group-label[data-on~='tone-control'] {
+  --dg-zone: var(--dg-control);
+  --dg-zone-ink: var(--dg-control);
+}
+.mn-dg-group[data-on~='tone-access'],
+.mn-dg-group-label[data-on~='tone-access'] {
+  --dg-zone: var(--dg-access);
+  --dg-zone-ink: var(--dg-access);
+}
+.mn-dg-group-box {
+  fill: none;
+  stroke: var(--dg-zone);
+  stroke-width: 1.5;
+  transition: stroke 0.2s;
+}
+.mn-dg-group-corners {
+  display: none;
+  fill: none;
+  stroke: var(--dg-zone-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.mn-dg-group[data-kind='corners'] .mn-dg-group-box {
+  stroke: none;
+}
+.mn-dg-group[data-kind='corners'] .mn-dg-group-corners {
+  display: inline;
+}
+.mn-dg-group[data-kind='tint'] .mn-dg-group-box {
+  fill: color-mix(in srgb, var(--dg-zone-ink) 9%, transparent);
+  stroke: none;
+}
+.mn-dg-group[data-kind='dashed'] .mn-dg-group-box {
+  stroke: var(--dg-zone-ink);
+  stroke-dasharray: 6 5;
+}
+.mn-dg-group-label {
+  font-family: var(--heading-font);
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--dg-zone-ink);
+  /* Its own layer over the links: a halo keeps a link behind the name,
+     and clicks pass through to the group's name bar. */
+  stroke: var(--fig-bg);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  pointer-events: none;
+}
+.mn-dg-group[data-on~='active'] .mn-dg-group-box,
+.mn-dg-annot[data-on~='active'] .mn-dg-annot-box {
+  stroke: var(--accent);
+}
+.mn-dg-annot-box {
+  fill: none;
+  stroke: none;
+}
+.mn-dg-annot-text {
+  font-family: var(--heading-font);
+  font-size: 14px;
+  fill: var(--text-2);
+}
+.mn-dg-annot[data-kind='note'] .mn-dg-annot-box {
+  fill: var(--note-bg);
+  stroke: var(--note-border);
+}
+.mn-dg-annot[data-kind='note'] .mn-dg-annot-text {
+  fill: var(--text);
+}
+.mn-dg-edge-hit {
+  fill: none;
+  stroke: none;
+}
+.mn-dg-edge,
+.mn-dg-edge-label {
+  --dg-link: var(--text-2);
+}
+.mn-dg-edge[data-kind='flow'],
+.mn-dg-edge-label[data-kind='flow'] {
+  --dg-link: var(--dg-flow);
+}
+.mn-dg-edge[data-kind='data'],
+.mn-dg-edge-label[data-kind='data'] {
+  --dg-link: var(--dg-data);
+}
+.mn-dg-edge[data-kind='control'],
+.mn-dg-edge-label[data-kind='control'] {
+  --dg-link: var(--dg-control);
+}
+.mn-dg-edge[data-kind='access'],
+.mn-dg-edge-label[data-kind='access'] {
+  --dg-link: var(--dg-access);
+}
+.mn-dg-edge-line {
+  fill: none;
+  stroke: var(--dg-link);
+  stroke-width: 1.6;
+}
+.mn-dg-arrow,
+.mn-dg-chevron {
+  fill: var(--dg-link);
+}
+.mn-dg-edge[data-on~='dashed'] .mn-dg-edge-line {
+  stroke-dasharray: 5 4;
+}
+.mn-dg-edge[data-on~='animated'] .mn-dg-edge-line {
+  stroke-dasharray: 5 5;
+  animation: mn-dg-march 0.5s linear infinite;
+}
+@keyframes mn-dg-march {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn-dg-edge[data-on~='animated'] .mn-dg-edge-line {
+    animation: none;
+  }
+}
+.mn-dg-edge[data-on~='active'] .mn-dg-edge-line {
+  stroke: var(--accent);
+  stroke-width: 2.2;
+}
+.mn-dg-edge[data-on~='active'] .mn-dg-arrow,
+.mn-dg-edge[data-on~='active'] .mn-dg-chevron {
+  fill: var(--accent);
+}
+.mn-dg-edge-label rect {
+  fill: var(--fig-bg);
+}
+.mn-dg-edge-label text {
+  font-family: var(--heading-font);
+  font-size: 13px;
+  fill: var(--text-2);
+}
+.mn-dg-edge-label:not([data-kind='plain']) text {
+  fill: var(--dg-link);
+}
+.mn-dg-edge[data-on~='active'] .mn-dg-edge-label text {
+  fill: var(--accent);
+  font-weight: 600;
+}
+
+.mn-diagram-loading {
+  min-height: 120px;
+}
+.mn-diagram-empty {
+  font-family: var(--heading-font);
+  font-size: 0.85rem;
+  color: var(--text-2);
+  text-align: center;
+  margin: 2rem 0;
+}
+
+/* Images in prose (including ones added with the "+"). */
+.article p > img:only-child {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 2rem auto;
+  border-radius: 4px;
+}
+.article img {
+  max-width: 100%;
+}
+
+/* Dev-only full-screen diagram editor, portaled to <body>. */
+.mn-diagram-editor {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.mn-diagram-editor-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--heading-font);
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+.mn-diagram-editor-bar strong {
+  color: var(--text);
+  font-family: var(--mono-font);
+  font-weight: 500;
+}
+.mn-diagram-editor-bar button {
+  font: inherit;
+  border: 1px solid var(--border);
+  background: var(--fig-bg);
+  color: var(--text);
+  border-radius: 4px;
+  padding: 0.25rem 0.8rem;
+  cursor: pointer;
+}
+.mn-diagram-editor-bar button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+/* wide / narrow arrangement tabs in the editor bar */
+.mn-diagram-variant {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.mn-diagram-editor-bar .mn-diagram-variant button {
+  border: none;
+  border-radius: 0;
+}
+.mn-diagram-editor-bar .mn-diagram-variant button.is-on {
+  background: var(--accent-light);
+  color: var(--text);
+}
+
+/* On a phone the bar wraps, and the figure's id gives way to the controls. */
+@media (max-width: 560px) {
+  .mn-diagram-editor-bar {
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding: 0.4rem 0.6rem;
+  }
+  .mn-diagram-editor-bar strong {
+    display: none;
+  }
+  .mn-diagram-editor-bar button {
+    padding: 0.25rem 0.55rem;
+  }
+}
+@media (pointer: coarse) {
+  .mn-diagram-editor-bar button,
+  .mn-diagram-toolbar button,
+  .mn-diagram-tools button,
+  .mn-diagram-zoom button {
+    min-height: 2.25rem;
+    min-width: 2.25rem;
+  }
+}
+
+.mn-diagram-editor-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+/* Out of the flow, so its size never feeds back into the canvas's. */
+.mn-diagram-editor-canvas > svg {
+  position: absolute;
+  inset: 0;
+}
+.mn-diagram-editor-status {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mn-diagram-arrange {
+  background: var(--fig-bg);
+}
+/* Editor: the toolbar above a selection, the tool palette, hints, zoom. */
+.mn-diagram-toolbar,
+.mn-diagram-tools,
+.mn-diagram-zoom {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  font-family: var(--heading-font);
+  font-size: 13px;
+  color: var(--text);
+  background: var(--fig-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px var(--shadow-edge);
+}
+.mn-diagram-toolbar {
+  flex-wrap: wrap;
+  max-width: 30rem;
+}
+.mn-diagram-toolbar--edge {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 14px));
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  max-width: none;
+  pointer-events: all;
+}
+.mn-diagram-toolbar button,
+.mn-diagram-tools button,
+.mn-diagram-zoom button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  border-radius: 5px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+.mn-diagram-toolbar button:hover,
+.mn-diagram-tools button:hover,
+.mn-diagram-zoom button:hover {
+  background: var(--accent-light);
+}
+.mn-diagram-toolbar button[aria-pressed='true'],
+.mn-diagram-tools button[aria-pressed='true'] {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.mn-diagram-toolbar button.is-danger:hover {
+  color: #fff;
+  background: var(--error, #c0392b);
+}
+.mn-diagram-icon {
+  display: inline-flex;
+  padding: 5px !important;
+}
+.mn-diagram-icon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.mn-diagram-sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 3px 3px;
+  background: var(--border);
+}
+.mn-diagram-toolbar-note {
+  padding: 4px 8px;
+  color: var(--text-2);
+}
+.mn-diagram-kinds {
+  display: inline-flex;
+  gap: 1px;
+}
+.mn-diagram-toolbar .mn-diagram-kind {
+  padding: 5px;
+}
+.mn-diagram-kind svg {
+  display: block;
+}
+.mn-diagram-toolbar .mn-diagram-kind[aria-checked='true'] {
+  background: var(--accent-light);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.mn-diagram-icons {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 2px 2px;
+  border-top: 1px solid var(--border);
+  margin-top: 3px;
+}
+.mn-diagram-icons .mn-diagram-kinds {
+  flex-wrap: wrap;
+}
+.mn-diagram-label-input {
+  width: 11rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 4px 7px;
+  margin: 1px 4px 1px 1px;
+}
+.mn-diagram-icon-search {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 0 3px;
+}
+.mn-diagram-icon-search input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 4px 7px;
+}
+.mn-diagram-icon-hits {
+  max-height: 132px;
+  overflow-y: auto;
+}
+.mn-diagram-swatch {
+  --dg-tone: var(--text-2);
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--dg-tone);
+}
+.mn-dg-text-edit.is-tile {
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+  padding: 3px 4px;
+}
+.mn-dg-text-edit.is-tile.is-right {
+  text-align: left;
+}
+.mn-dg-text-edit.is-tile.is-left {
+  text-align: right;
+}
+.mn-diagram-detail {
+  flex-basis: 100%;
+  box-sizing: border-box;
+  margin: 3px;
+  padding: 5px 7px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  resize: vertical;
+}
+.mn-diagram-tools {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+}
+.mn-diagram-tools-text {
+  padding: 4px 10px !important;
+}
+.mn-diagram-hint {
+  position: absolute;
+  left: 14px;
+  bottom: 10px;
+  z-index: 5;
+  max-width: calc(100% - 200px);
+  margin: 0;
+  padding: 4px 9px;
+  font-family: var(--heading-font);
+  font-size: 12.5px;
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--fig-bg) 85%, transparent);
+  border-radius: 5px;
+  pointer-events: none;
+}
+@media (max-width: 560px) {
+  .mn-diagram-hint {
+    display: none;
+  }
+  .mn-diagram-toolbar {
+    max-width: calc(100vw - 16px);
+  }
+}
+.mn-diagram-zoom {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  z-index: 5;
+}
+.mn-diagram-zoom button:nth-child(2) {
+  min-width: 3.4rem;
+  font-variant-numeric: tabular-nums;
+}
+/* Editor canvas (drawn by Dragology, see DiagramArrange). Sizes of
+   handles are set in the drawing, scaled against the zoom. */
+.mn-dg-canvas {
+  fill: transparent;
+}
+.mn-diagram-arrange.is-tool-box .mn-dg-canvas,
+.mn-diagram-arrange.is-tool-group .mn-dg-canvas,
+.mn-diagram-arrange.is-tool-text .mn-dg-canvas,
+.mn-diagram-arrange.is-tool-note .mn-dg-canvas {
+  cursor: crosshair;
+}
+.mn-diagram-arrange .mn-dg-node,
+.mn-diagram-arrange .mn-dg-annot {
+  cursor: grab;
+}
+.mn-diagram-arrange .mn-dg-node[data-on~='selected'] .mn-dg-shape,
+.mn-diagram-arrange .mn-dg-annot[data-on~='selected'] .mn-dg-annot-box {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.mn-diagram-arrange .mn-dg-annot[data-kind='text'][data-on~='selected'] .mn-dg-annot-box {
+  stroke-dasharray: 4 3;
+}
+.mn-diagram-arrange .mn-dg-node[data-on~='unarranged'] .mn-dg-halo {
+  opacity: 1;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.mn-diagram-arrange .mn-dg-group[data-on~='selected'] .mn-dg-group-box {
+  stroke: var(--accent);
+}
+.mn-dg-group-grip {
+  fill: transparent;
+  cursor: grab;
+}
+.mn-dg-detail-mark {
+  fill: var(--accent);
+  opacity: 0.6;
+}
+.mn-diagram-arrange .mn-dg-edge-hit {
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.mn-diagram-arrange .mn-dg-edge:hover .mn-dg-edge-line,
+.mn-diagram-arrange .mn-dg-edge[data-on~='selected'] .mn-dg-edge-line {
+  stroke: var(--accent);
+}
+.mn-diagram-arrange .mn-dg-edge:hover .mn-dg-arrow,
+.mn-diagram-arrange .mn-dg-edge[data-on~='selected'] .mn-dg-arrow {
+  fill: var(--accent);
+}
+.mn-dg-edge[data-on~='hidden'] {
+  opacity: 0;
+}
+.mn-dg-edge[data-on~='draft'] .mn-dg-edge-line {
+  stroke: var(--accent);
+  stroke-width: 1.8;
+}
+.mn-dg-edge[data-on~='draft'] .mn-dg-arrow {
+  fill: var(--accent);
+}
+.mn-dg-edge-label[data-on~='grabbable'] {
+  cursor: grab;
+}
+.mn-dg-edge-label[data-on~='grabbable'] rect {
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+/* A loose arrow end, following the pointer. */
+.mn-dg-wire {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  pointer-events: none;
+}
+.mn-dg-end {
+  fill: var(--fig-bg);
+  stroke: var(--accent);
+  stroke-width: 2;
+  cursor: grab;
+}
+.mn-dg-end:hover {
+  fill: var(--accent);
+}
+/* Side dots to drag a new arrow from, just outside the box. */
+.mn-dg-dot {
+  fill: var(--accent);
+  stroke: var(--fig-bg);
+  stroke-width: 2;
+  cursor: crosshair;
+}
+.mn-dg-dot:hover {
+  stroke: var(--accent-light);
+  stroke-width: 5;
+}
+.mn-dg-grip {
+  fill: var(--fig-bg);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  cursor: nwse-resize;
+}
+.mn-dg-guide {
+  stroke: var(--accent);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.7;
+  pointer-events: none;
+}
+/* The reader frame: outside it is dimmed, so the crop is visible. */
+.mn-dg-dim {
+  fill: color-mix(in srgb, var(--bg) 62%, transparent);
+  pointer-events: none;
+}
+.mn-dg-frame {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text-2) 45%, transparent);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.mn-dg-frame[data-on~='selected'] {
+  stroke: var(--accent);
+}
+.mn-dg-frame[data-on~='crop'] {
+  stroke: var(--error);
+}
+.mn-dg-frame-edge {
+  fill: transparent;
+}
+.mn-dg-frame-edge.is-ns {
+  cursor: ns-resize;
+}
+.mn-dg-frame-edge.is-ew {
+  cursor: ew-resize;
+}
+.mn-dg-frame-edge:hover {
+  fill: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.mn-dg-frame-corner {
+  fill: var(--fig-bg);
+  stroke: color-mix(in srgb, var(--text-2) 60%, transparent);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.mn-dg-frame-corner:hover {
+  stroke: var(--accent);
+}
+.mn-dg-frame-corner.is-tl,
+.mn-dg-frame-corner.is-br {
+  cursor: nwse-resize;
+}
+.mn-dg-frame-corner.is-tr,
+.mn-dg-frame-corner.is-bl {
+  cursor: nesw-resize;
+}
+.mn-dg-frame-label {
+  font-family: var(--heading-font);
+  font-size: 13px;
+  fill: var(--text-2);
+  cursor: pointer;
+}
+.mn-dg-frame-label[data-on~='crop'] {
+  fill: var(--error);
+}
+.mn-dg-frame-label:hover {
+  fill: var(--accent);
+}
+/* In-place text editing (box, group, note, arrow label), drawn at the
+   diagram's size and scaled with the zoom. */
+.mn-dg-text-edit {
+  position: absolute;
+  z-index: 6;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 12px;
+  transform-origin: 0 0;
+  font-family: var(--heading-font);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--text);
+  background: var(--fig-bg);
+  border: 1.5px solid var(--accent);
+  border-radius: 5px;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+}
+.mn-dg-text-edit.is-annot,
+.mn-dg-text-edit.is-group {
+  padding: 4px 8px;
+  font-size: 14px;
+  font-weight: 400;
+  text-align: left;
+}
+.mn-dg-text-edit.is-group {
+  font-size: 13px;
+  font-weight: 600;
+}
+.mn-dg-text-edit.is-edge {
+  padding: 2px 6px;
+  font-size: 13px;
+  font-weight: 400;
+}
+.mn-diagram-marquee {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border: 1px solid var(--accent);
+}
+.mn-diagram-toolbar {
+  position: absolute;
+  z-index: 6;
+}
+
+/* Dev-only notebook-style "+" between blocks (InsertLayer). */
+.mn-insert {
+  position: absolute;
+  z-index: 40;
+  height: 0;
+}
+.mn-insert-rail {
+  position: absolute;
+  left: -2.4rem;
+  top: -0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: calc(100% + 2.4rem);
+  font-family: var(--heading-font);
+}
+/* No margin to hang the "+" in on a narrow window: it sits on the line. */
+@media (max-width: 880px) {
+  .mn-insert-rail {
+    left: 0;
+    width: 100%;
+  }
+}
+@media (pointer: coarse) {
+  .mn-insert-rail {
+    top: -1.1rem;
+  }
+}
+.mn-insert-rail::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--accent);
+  opacity: 0.35;
+}
+.mn-insert-plus {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  font: 600 1.05rem/1 var(--heading-font);
+  color: var(--accent);
+  background: var(--fig-bg);
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.mn-insert-plus[aria-expanded='true'] {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.mn-insert-menu {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem;
+  font-size: 0.85rem;
+  background: var(--fig-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 4px 14px var(--shadow-edge);
+}
+.mn-insert-menu button {
+  font: inherit;
+  color: var(--text);
+  background: none;
+  border: none;
+  border-radius: 4px;
+  padding: 0.2rem 0.6rem;
+  cursor: pointer;
+}
+.mn-insert-menu button:hover {
+  background: var(--accent-light);
+}
+.mn-insert-error {
+  color: var(--error);
+  padding: 0 0.4rem;
+}
+.mn-insert-composer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0.4rem;
+}
+
+.mn-diagram-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--heading-font);
+  font-size: 0.75rem;
+  color: var(--text-2);
+  background: var(--bg);
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  margin-top: 0.5rem;
+  padding: 0.35rem 0.6rem;
+}
+
+.mn-diagram-bar button {
+  font: inherit;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 4px;
+  padding: 0.1rem 0.6rem;
+  cursor: pointer;
+}
+
+.mn-diagram-bar .mn-diagram-bar-delete {
+  margin-left: auto;
+  color: var(--text-2);
+}
+.mn-diagram-bar .mn-diagram-bar-delete:hover {
+  color: var(--error);
+  border-color: var(--error);
+}
+/* Figure-level controls in the Cmd-click panel: wide toggle, delete. */
+.mn-figure-controls {
+  display: inline-flex;
+  gap: 0.3rem;
+}
+.mn-figure-controls button[aria-pressed='true'] {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.mn-figure-controls .mn-figure-delete:hover {
+  color: var(--error);
+  border-color: var(--error);
+}
+.mn-diagram-bar button:first-of-type {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Dev-only hint that a figure has an edit affordance: a faint pencil
+   fades in on hover, top-right. Distinct from the term-highlight states
+   (.figure-hovered/.figure-pinned), which color the border instead. */
+.mn-editable-figure {
+  position: relative;
+}
+.mn-editable-figure::after {
+  content: '✎';
+  position: absolute;
+  top: 0.4rem;
+  right: 0.6rem;
+  font-family: var(--heading-font);
+  font-size: 0.8rem;
+  color: var(--text-2);
+  opacity: 0;
+  transition: opacity 0.15s;
+  pointer-events: none;
+}
+.mn-editable-figure:hover::after {
+  opacity: 0.45;
+}
+
+/* Block reordering (dev only): up/down buttons in the editor + knob
+   panels, and the Cmd-drag drop indicator. Appended after the knob panel
+   section so .mn-edit-move buttons keep their box inside .mn-knobs-title
+   (which otherwise restyles descendant buttons). */
+
+.mn-edit-move {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.mn-edit-move-text {
+  flex-direction: column;
+}
+.mn-edit-move-figure {
+  flex-direction: row;
+}
+.mn-edit-move button {
+  font-family: var(--heading-font);
+  font-size: 0.9rem;
+  line-height: 1;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--fig-bg);
+  color: var(--text);
+  cursor: pointer;
+}
+.mn-edit-move button:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.mn-edit-move button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Reordered blocks first render at an inverse Y offset, then settle into
+   their new document position. */
+.mn-reorder-from {
+  transform: translateY(var(--mn-reorder-delta-y));
+}
+.mn-reorder-settling {
+  position: relative;
+  z-index: 1;
+  transform: translateY(0);
+  transition: transform 240ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mn-reorder-settling {
+    transition: none;
+  }
+}
+
+/* Knob-panel title can hold the move buttons next to the close ×. */
+.mn-knobs-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* The block being Cmd-dragged is lifted out of the flow visually. */
+/* Cmd-drag reordering: clones of the blocks stand in for them while the
+   grabbed one floats (BlockReorderLayer). */
+.article.mn-reorder-overlay {
+  position: absolute;
+  z-index: 30;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.mn-reorder-overlay > svg {
+  display: block;
+}
+.mn-reorder-clone {
+  cursor: grabbing;
+}
+/* The svg holds a rectangle per block for Dragology to move; the copies
+   of the blocks are HTML over it, each following its rectangle. */
+.mn-reorder-backing {
+  fill: transparent;
+}
+.mn-reorder-copies {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.mn-reorder-slot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: var(--bg);
+}
+.mn-reorder-slot[data-lifted] {
+  z-index: 1;
+  box-shadow: 0 6px 18px var(--shadow-edge);
+}
+
+/* Suppress selection and signal the drag while reordering. */
+body.mn-reordering {
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grabbing;
+}
+
+/* Authorship feedback: comment affordance, comment box, HUD ----------- */
+
+/* The 💬 button living inside the prose source editor and figure knob
+   panels — the in-edit-mode entry point to commenting. */
+.mn-edit-comment {
+  font: inherit;
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+  filter: grayscale(0.3);
+}
+.mn-edit-comment:hover {
+  filter: none;
+}
+
+/* Floating comment composer, above the HUD at the bottom-right. */
+.mn-comment-box {
+  position: fixed;
+  right: 1rem;
+  bottom: 7.5rem;
+  width: min(24rem, calc(100vw - 2rem));
+  background: var(--fig-bg);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 0.7rem 0.85rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+  z-index: 42;
+}
+.mn-comment-box-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+.mn-comment-box-head button {
+  font: inherit;
+  border: none;
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+  line-height: 1;
+}
+.mn-comment-excerpt {
+  margin: 0 0 0.5rem;
+  padding: 0.3rem 0.5rem;
+  font-family: var(--mono-font);
+  font-size: 0.75rem;
+  color: var(--text-2);
+  background: var(--bg);
+  border-left: 2px solid var(--border);
+  border-radius: 3px;
+}
+.mn-comment-textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.4rem;
+  resize: vertical;
+  box-sizing: border-box;
+}
+.mn-comment-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.5rem;
+}
+.mn-comment-hint {
+  font-family: var(--mono-font);
+  font-size: 0.7rem;
+  color: var(--text-2);
+}
+.mn-comment-actions button {
+  font: inherit;
+  font-weight: 600;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+  border-radius: 4px;
+  padding: 0.2rem 0.8rem;
+  cursor: pointer;
+}
+.mn-comment-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* The authorship HUD: a collapsible status panel pinned bottom-right,
+   raised above the edit-hint pill (which sits at bottom: 1rem). */
+.mn-hud {
+  position: fixed;
+  right: 1rem;
+  bottom: 3.2rem;
+  width: min(26rem, calc(100vw - 2rem));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  z-index: 41;
+}
+/* Suggestions: an agent's proposed changes, shown under the block they refer
+   to while the HUD toggle is on. Dev-only chrome. */
+.mn-sg-stack {
+  margin: -0.4rem 0 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.figure .mn-sg-stack {
+  margin: 0.8rem 0 0;
+  text-align: left;
+}
+.mn-sg {
+  font-family: var(--heading-font);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--note-bg);
+  border: 1px solid var(--note-border);
+  border-left-width: 3px;
+  border-radius: 6px;
+  padding: 0.6rem 0.8rem 0.65rem;
+  scroll-margin: 6rem;
+}
+.mn-sg-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-2);
+  margin-bottom: 0.3rem;
+}
+.mn-sg-source {
+  font-weight: 400;
+}
+.mn-sg-diff {
+  font-family: var(--body-font);
+  font-size: 1rem;
+  line-height: 1.55;
+  margin: 0 0 0.4rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mn-sg-diff del {
+  color: var(--error);
+  background: var(--error-bg);
+  text-decoration-thickness: 1px;
+}
+.mn-sg-diff ins {
+  text-decoration: none;
+  background: var(--sg-ins-bg);
+  box-shadow: inset 0 -1px 0 var(--sg-ins-line);
+}
+.mn-sg-quote {
+  border-left: 2px solid var(--note-border);
+  padding-left: 0.6rem;
+  color: var(--text-2);
+}
+.mn-sg-note {
+  margin: 0 0 0.5rem;
+  color: var(--text-2);
+}
+.mn-sg-edit {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: var(--mono-font);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--fig-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.5rem 0.6rem;
+  margin: 0 0 0.5rem;
+  resize: vertical;
+}
+.mn-sg-message {
+  font-family: var(--heading-font);
+}
+.mn-sg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.mn-sg-actions button {
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--text);
+  background: var(--fig-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.3rem 0.8rem;
+  min-height: 2rem;
+  cursor: pointer;
+}
+.mn-sg-actions button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.mn-sg-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.mn-sg-actions .mn-sg-primary {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.mn-sg-keys {
+  font-size: 0.8125rem;
+  color: var(--text-2);
+}
+.mn-hud-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  max-width: 100%;
+}
+.mn-hud-switch {
+  position: relative;
+  flex: none;
+  width: 1.5rem;
+  height: 0.85rem;
+  border-radius: 999px;
+  background: var(--border);
+  transition: background 0.15s;
+}
+.mn-hud-switch::after {
+  content: '';
+  position: absolute;
+  top: 0.1rem;
+  left: 0.1rem;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--fig-bg);
+  transition: transform 0.15s;
+}
+.mn-hud-sg-toggle.is-on .mn-hud-switch {
+  background: var(--accent);
+}
+.mn-hud-sg-toggle.is-on .mn-hud-switch::after {
+  transform: translateX(0.65rem);
+}
+.mn-hud-sg-jump {
+  display: block;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.mn-hud-sg-jump:hover {
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn-hud-switch,
+  .mn-hud-switch::after {
+    transition: none;
+  }
+}
+
+.mn-hud-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: auto;
+  max-width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--text-2);
+  background: var(--fig-bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.35rem 0.9rem;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+}
+.mn-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  flex: none;
+  background: var(--text-2);
+}
+.mn-dot-live {
+  background: #2e9e5b;
+  box-shadow: 0 0 0 3px rgba(46, 158, 91, 0.2);
+}
+.mn-dot-paused {
+  background: #d6a13a;
+}
+.mn-dot-off {
+  background: var(--border);
+}
+/* Adapter ready: one is installed and will act, but nothing is live-
+   listening right now — a hollow accent ring rather than a filled dot. */
+.mn-dot-armed {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.mn-hud-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mn-hud-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--bg);
+  background: var(--accent);
+  border-radius: 999px;
+  padding: 0 0.4rem;
+  min-width: 1.1rem;
+  text-align: center;
+}
+.mn-hud-caret {
+  margin-left: auto;
+  color: var(--text-2);
+}
+.mn-hud-body {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 0.5rem;
+  background: var(--fig-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.7rem 0.85rem;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  font-size: 0.8rem;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.mn-hud-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.mn-hud-controls button {
+  font: inherit;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 4px;
+  padding: 0.2rem 0.7rem;
+  cursor: pointer;
+}
+.mn-hud-auto {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-2);
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.mn-hud-address-panel {
+  margin-bottom: 0.6rem;
+}
+.mn-hud-address {
+  font: inherit;
+  font-weight: 700;
+  width: 100%;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+  border-radius: 5px;
+  padding: 0.35rem 0.7rem;
+  cursor: pointer;
+}
+.mn-hud-address:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.mn-hud-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+.mn-hud-prompt-label {
+  color: var(--text-2);
+}
+.mn-hud-prompt code {
+  flex: 1 1 100%;
+  font-family: var(--mono-font);
+  font-size: 0.72rem;
+  background: var(--bg);
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+  padding: 0.25rem 0.4rem;
+  -webkit-user-select: all;
+  user-select: all;
+}
+.mn-hud-prompt button {
+  font: inherit;
+  font-size: 0.72rem;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 4px;
+  padding: 0.1rem 0.5rem;
+  cursor: pointer;
+}
+.mn-hud-note {
+  margin: 0 0 0.4rem;
+  color: var(--text-2);
+  line-height: 1.4;
+}
+.mn-hud-section {
+  margin: 0.6rem 0 0.3rem;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-2);
+}
+.mn-hud-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.mn-hud-item {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 0.4rem 0.5rem;
+}
+.mn-hud-item-addressed {
+  opacity: 0.8;
+}
+.mn-hud-item-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.mn-hud-item-where {
+  font-family: var(--mono-font);
+  font-size: 0.7rem;
+  color: var(--accent);
+}
+.mn-hud-item-head button {
+  font: inherit;
+  border: none;
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+  line-height: 1;
+}
+.mn-hud-item-text {
+  margin: 0.2rem 0 0;
+  color: var(--text);
+}
+.mn-hud-item-reply {
+  margin: 0.3rem 0 0;
+  color: var(--text-2);
+  border-left: 2px solid var(--accent);
+  padding-left: 0.4rem;
+}
+.mn-hud-item-tag {
+  font-size: 0.7rem;
+  color: var(--text-2);
+  font-style: italic;
+}

@@ -1,0 +1,5 @@
+{
+  "title": "How much fits in a square of screen? Grids, cubes and a fourth axis",
+  "summary": "Explores a hunch about dimensionality and information density: a 10x10x10 cube projects into roughly the same screen area as a 10x10 grid, and rotation or flight, which our visual system handles natively, recovers the cells that overlap. Measures how far that goes and what a fourth axis costs.",
+  "created": "2026-11-30"
+}
