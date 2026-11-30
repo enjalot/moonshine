@@ -235,8 +235,10 @@ gated behind `moonshine.config.json → feedback.enabled` / `MOONSHINE_FEEDBACK`
 state), and `src/components/AuthorshipHUD.tsx` / `CommentBox.tsx` (UI, mounted
 from `EditChrome`). Suggestions (agent → author) share the plugin and the
 directory: `scripts/suggest.mjs` writes `.feedback/suggestions/*.json`,
-`src/lib/suggestions.ts` + `src/components/SuggestionCards.tsx` show them under
-their block, and the HUD carries the on/off switch. Harness side (Claude Code adapter): `hooks/hooks.json`,
+`src/lib/rehype-suggestions.ts` swaps each passage for an `<mn-suggestion>`
+element that `src/components/SuggestionInline.tsx` draws in place
+(`SuggestionCards.tsx` is the card fallback for figures and passages that
+cross blocks; `src/lib/useSuggestion.ts` is the verdict logic both share), and the HUD carries the on/off switch. Harness side (Claude Code adapter): `hooks/hooks.json`,
 `adapters/claude-code/hooks/moonshine-stop.sh` (turn-boundary claim), and
 `skills/moonshine-listen/` (idle heartbeat/control loop). The invariant:
 **the two sides never call each other** — they share a directory of JSON files

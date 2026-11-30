@@ -271,11 +271,23 @@ stays unique. The dev server does not need to be running.
 
 **In the page.** The HUD shows a switch with the count of open suggestions for
 the article; it is on by default and remembered per browser. While on, each
-suggestion renders as a card under the top-level block that contains `find`: a
-word diff of the change, the note, and **Accept**, **Edit** (change the
-proposal, then apply) and **Reject**. A remark offers **Edit passage**,
-**Send to agent** (the note, editable first, becomes a comment on the
-passage, delivered by Address like any other) and **Dismiss**. The HUD panel lists the open suggestions, jumps to a card, and
+suggestion is drawn where its passage is: the proposed change stands in for
+the passage as a word diff, tinted and outlined, and the rest of the block
+reads on around it. The note and the verdicts sit in the right margin on the
+suggestion's first line, as the block editor's controls do (in a window
+narrower than 1160px they follow the passage as a row): **✓** accept, **✎**
+edit (change the proposal, then apply) and **×** reject. A remark marks its
+passage as it reads and offers **✎** edit the passage, **💬** send to the
+agent (the note, editable first, becomes a comment on the passage, delivered
+by Address like any other) and **×** dismiss.
+
+Three kinds of suggestion cannot be drawn in place and show as a card under
+their block instead, with the same verdicts spelled out: one whose `find`
+crosses top-level blocks, one on a figure's directive, and one that overlaps
+another suggestion. A suggestion that takes in a whole list, table, code
+block or quote is drawn in place as a diff of the markdown source.
+
+The HUD panel lists the open suggestions, jumps to one, and
 has **Accept all** (one save for every non-overlapping change) and **Reject
 all**. Applying uses the same conflict-checked, undoable save as any other
 in-page edit, and in a project that is its own repository it is committed as
