@@ -1,26 +1,27 @@
-import { useState } from 'react'
-import { fnv1a, useEdit } from '../lib/EditContext'
-import { postComment } from '../lib/feedback'
+import { useEdit } from '../lib/EditContext'
 import { useFeedback } from '../lib/FeedbackContext'
 import { locate, wordDiff, type Suggestion } from '../lib/suggestions'
+import { useSuggestion } from '../lib/useSuggestion'
 
-// Dev-only cards for an agent's suggestions, shown under the top-level block
-// they refer to while the HUD's suggestions toggle is on. Each card shows the
+// Dev-only cards for the suggestions that cannot be drawn where their passage
+// is (see lib/rehype-suggestions.ts; SuggestionInline draws the rest): those
+// on a figure, and those a block is handed by id. Each card shows the
 // proposed change as a word diff with the agent's reason, and three verdicts:
 // accept (apply as proposed), edit (change the proposal, then apply), reject.
-// Applying goes through the same conflict-checked, undoable, auto-committed
-// save as every other in-page edit.
 
-type Props = { start: number; end: number }
+// A figure asks for the suggestions that start inside its source range; a
+// block is told which ones are its to show.
+type Props = { start: number; end: number } | { ids: string[] }
 
-export default function SuggestionCards({ start, end }: Props) {
+export default function SuggestionCards(props: Props) {
   const { body, path } = useEdit()
   const { caps, suggestions, showSuggestions } = useFeedback()
   if (!caps.enabled || !showSuggestions) return null
   const here = suggestions.flatMap((s) => {
     if (s.status !== 'open' || s.path !== path) return []
     const range = locate(s, body)
-    if (!range || range[0] < start || range[0] >= end) return []
+    if (!range) return []
+    if ('ids' in props ? !props.ids.includes(s.id) : range[0] < props.start || range[0] >= props.end) return []
     return [{ s, range }]
   })
   if (here.length === 0) return null
@@ -34,57 +35,10 @@ export default function SuggestionCards({ start, end }: Props) {
 }
 
 function SuggestionCard({ s, range }: { s: Suggestion; range: [number, number] }) {
-  const { replaceRanges, body, path } = useEdit()
-  const { decideSuggestion, refresh, setHudOpen } = useFeedback()
-  const [editing, setEditing] = useState(false)
-  // Handing a remark to the agent: the note becomes a comment on the passage
-  // (editable first), delivered like any other comment via Address.
-  const [sending, setSending] = useState(false)
-  const [message, setMessage] = useState(s.note ?? '')
-  const [draft, setDraft] = useState(s.replace ?? s.find)
-  const [busy, setBusy] = useState(false)
-  const hasChange = typeof s.replace === 'string'
-
-  const run = async (fn: () => Promise<void>) => {
-    setBusy(true)
-    try {
-      await fn()
-    } catch (err) {
-      // eslint-disable-next-line no-alert
-      window.alert(String(err instanceof Error ? err.message : err))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const apply = (text: string, edited: boolean) =>
-    run(async () => {
-      if (text !== s.find) {
-        await replaceRanges(
-          [{ start: range[0], end: range[1], text }],
-          `suggestion ${s.id} ${edited ? 'edited' : 'accepted'}`,
-        )
-      }
-      await decideSuggestion(s.id, 'accepted', edited ? text : undefined)
-    })
-
-  const send = () =>
-    run(async () => {
-      if (!message.trim()) return
-      await postComment(
-        {
-          kind: 'block',
-          path,
-          range,
-          excerpt: s.find,
-          anchorHash: fnv1a(body),
-        },
-        message.trim(),
-      )
-      await decideSuggestion(s.id, 'sent')
-      await refresh()
-      setHudOpen(true)
-    })
+  const {
+    hasChange, busy, editing, sending, draft, message, setDraft, setMessage,
+    startEdit, cancelEdit, startSend, cancelSend, accept, applyDraft, reject, send,
+  } = useSuggestion(s, range)
 
   return (
     <div className="mn-sg" id={`mn-sg-${s.id}`}>
@@ -103,12 +57,11 @@ function SuggestionCard({ s, range }: { s: Suggestion; range: [number, number] }
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
               e.preventDefault()
-              setEditing(false)
-              setDraft(s.replace ?? s.find)
+              cancelEdit()
             }
             if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
               e.preventDefault()
-              void apply(draft, draft !== s.replace)
+              void applyDraft()
             }
           }}
         />
@@ -144,7 +97,7 @@ function SuggestionCard({ s, range }: { s: Suggestion; range: [number, number] }
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
               e.preventDefault()
-              setSending(false)
+              cancelSend()
             }
             if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
               e.preventDefault()
@@ -160,7 +113,7 @@ function SuggestionCard({ s, range }: { s: Suggestion; range: [number, number] }
             <button type="button" className="mn-sg-primary" disabled={busy || !message.trim()} onClick={() => void send()}>
               Send
             </button>
-            <button type="button" disabled={busy} onClick={() => setSending(false)}>
+            <button type="button" disabled={busy} onClick={cancelSend}>
               Cancel
             </button>
             <span className="mn-sg-keys">sent as a comment; press Address in the panel to deliver</span>
@@ -171,18 +124,11 @@ function SuggestionCard({ s, range }: { s: Suggestion; range: [number, number] }
               type="button"
               className="mn-sg-primary"
               disabled={busy}
-              onClick={() => void apply(draft, draft !== s.replace)}
+              onClick={() => void applyDraft()}
             >
               Apply
             </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setEditing(false)
-                setDraft(s.replace ?? s.find)
-              }}
-            >
+            <button type="button" disabled={busy} onClick={cancelEdit}>
               Cancel
             </button>
             <span className="mn-sg-keys">⌘/Ctrl+Enter applies · Esc cancels</span>
@@ -194,23 +140,23 @@ function SuggestionCard({ s, range }: { s: Suggestion; range: [number, number] }
                 type="button"
                 className="mn-sg-primary"
                 disabled={busy}
-                onClick={() => void apply(s.replace as string, false)}
+                onClick={() => void accept()}
               >
                 Accept
               </button>
             )}
-            <button type="button" disabled={busy} onClick={() => setEditing(true)}>
+            <button type="button" disabled={busy} onClick={startEdit}>
               {hasChange ? 'Edit' : 'Edit passage'}
             </button>
             {!hasChange && (
-              <button type="button" disabled={busy} onClick={() => setSending(true)}>
+              <button type="button" disabled={busy} onClick={startSend}>
                 Send to agent
               </button>
             )}
             <button
               type="button"
               disabled={busy}
-              onClick={() => void run(() => decideSuggestion(s.id, 'rejected'))}
+              onClick={() => void reject()}
             >
               {hasChange ? 'Reject' : 'Dismiss'}
             </button>
