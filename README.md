@@ -58,7 +58,7 @@ During `npm run dev`, the rendered article is itself the editing surface for bot
 ### Co-authoring with the agent
 - **Git as shared memory.** Every browser save auto-commits with a `moonshine-edit:` prefix, so the agent reads what you changed and builds around your words instead of overwriting them.
 - **Comments to the agent.** The 💬 button on any passage or figure writes a targeted note to `.feedback/`. Comments accumulate until you press **Address** in the HUD, which routes them back to the authoring session via a Stop hook or idle listener.
-- **Suggestions from the agent.** After an editing pass or critique, the agent can leave word-diff suggestion cards under passages instead of editing your words directly. You **Accept**, **Edit**, or **Reject** each one in the page, or send a remark back as a comment.
+- **Suggestions from the agent.** After an editing pass or critique, the agent can leave suggestions instead of editing your words directly. Each one shows in place of its passage as a word diff, with accept, edit and reject beside it in the margin; a remark can be sent back to the agent as a comment.
 
 ## Skills at a glance
 

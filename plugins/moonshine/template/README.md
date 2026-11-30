@@ -53,7 +53,8 @@ During `npm run dev` the rendered article is an editing surface:
   agent picks it up and replies in the HUD (bottom corner), which also
   shows whether a listener is running.
 - **Suggestions** the agent leaves (proposed rewrites, or remarks)
-  show under their passage with **Accept / Edit / Reject**; the HUD
+  show in place of their passage, with accept / edit / reject in the
+  margin beside it; the HUD
   switches them on and off and can accept or reject all. A remark can
   be sent back to the agent as a comment.
 - Every successful save **auto-commits** (message prefix
@@ -87,7 +88,8 @@ src/
     Article.tsx, SeriesIndex.tsx, Figure.tsx, Term.tsx, InlineViz.tsx,
     LazyIsland.tsx, FigureKnobs.tsx, EditableBlock.tsx, EditableField.tsx,
     SourceEditor.tsx, EditChrome.tsx, BlockReorderLayer.tsx, InsertLayer.tsx,
-    AuthorshipHUD.tsx, CommentBox.tsx, SuggestionCards.tsx, MoonshineFooter.tsx
+    AuthorshipHUD.tsx, CommentBox.tsx, SuggestionInline.tsx, SuggestionCards.tsx,
+    MoonshineFooter.tsx
   figures/
     registry.ts           ← id → {component, height, wide, defaults, paramHints}
     Sparkline.tsx         ← D3 example (registered knobs)

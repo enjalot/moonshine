@@ -185,7 +185,8 @@ template/
       InsertLayer.tsx        ← the "+" between blocks: text, diagram, image (dev only)
       AuthorshipHUD.tsx      ← feedback status + listener controls (dev only)
       CommentBox.tsx         ← 💬 comment composer (dev only)
-      SuggestionCards.tsx    ← dev-only word-diff suggestion cards under blocks
+      SuggestionInline.tsx   ← a suggestion drawn in place of its passage (dev only)
+      SuggestionCards.tsx    ← card fallback: figures, passages that cross blocks (dev only)
       MoonshineFooter.tsx
     lib/
       directive-handler.ts   ← remark plugin: maps directives to tags
@@ -195,6 +196,8 @@ template/
       feedback.ts            ← typed client for the feedback endpoints
       FeedbackContext.tsx    ← feedback state (capabilities, comments, suggestions)
       suggestions.ts         ← suggestion locate + word-diff helpers
+      rehype-suggestions.ts  ← swaps a suggested passage for <mn-suggestion> (dev only)
+      useSuggestion.ts       ← accept / edit / reject logic
       types.ts
     figures/
       registry.ts            ← id → {component, height, wide, defaults, paramHints}
@@ -814,9 +817,12 @@ honor). This loop is still-only — shine articles have no feedback surface.
 ## Suggestions: Changes the Author Decides On (dev only)
 
 The reverse of a comment. When a change is the author's call, propose it and
-let them accept, edit or reject it in the page. Each suggestion appears as a
-card under the passage it refers to, showing the change as a diff with your
-reason; a switch in the HUD (bottom right) shows and hides them.
+let them accept, edit or reject it in the page. Each suggestion is drawn in
+place of the passage it refers to, as a diff, with your reason and the
+accept, edit and reject buttons beside it in the margin; a switch in the HUD
+(bottom right) shows and hides them. Keep `find` inside one block (one
+paragraph, heading, list item): a suggestion that crosses blocks cannot be
+drawn in place and falls back to a card under the first of them.
 
 Propose, and do not apply, when:
 
@@ -860,8 +866,9 @@ Rules that make a suggestion worth the author's click:
 - **One decision per suggestion.** Two unrelated fixes in one paragraph are two
   suggestions, so one can be accepted without the other. A sentence rewrite is
   one.
-- **Smallest `find` that is unique.** The card shows a diff of `find` against
-  `replace`; a whole paragraph for a two-word change buries the change.
+- **Smallest `find` that is unique.** The diff of `find` against `replace`
+  stands in for the passage; a whole paragraph for a two-word change buries
+  the change.
 - **The note gives the reason, specifically**: which rule, what the reader
   loses, what the figure actually shows. "Clearer" is not a reason.
 - **`replace` is finished prose** that already passes the Editing Pass. The
