@@ -68,15 +68,27 @@ export const css = (c: RGB, alpha = 1) =>
 // Each tone in SHADES steps of lighting, darkest first. Shading mixes toward
 // the figure background's opposite so it works in both schemes.
 export const SHADES = 8
+const PAL_CACHE = new WeakMap<Theme, Map<string, string[][]>>()
 export function palette(theme: Theme, tones: RGB[]): string[][] {
+  let byKey = PAL_CACHE.get(theme)
+  if (!byKey) {
+    byKey = new Map()
+    PAL_CACHE.set(theme, byKey)
+  }
+  const key = tones.map((t) => `${t[0] | 0},${t[1] | 0},${t[2] | 0}`).join('|')
+  const cached = byKey.get(key)
+  if (cached) return cached
   const shadow: RGB = theme.dark ? [0, 0, 0] : [20, 22, 40]
-  return tones.map((tone) =>
+  const out = tones.map((tone) =>
     Array.from({ length: SHADES }, (_, i) => css(mix(shadow, tone, 0.5 + (0.5 * i) / (SHADES - 1)))),
   )
+  byKey.set(key, out)
+  return out
 }
 
 // Paint a sorted scene. `toneOf(id)` picks the palette row; a negative tone
-// skips the cell.
+// skips the cell. Batches consecutive same-colour quads when unstroked, and
+// batches face strokes per cell when edged.
 export function paintScene(
   ctx: CanvasRenderingContext2D,
   sc: Scene,
@@ -87,6 +99,37 @@ export function paintScene(
 ) {
   const order = sc.sort()
   const { x, y } = sc
+  if (!edge && !afterCell) {
+    let curFill = ''
+    let open = false
+    for (let o = 0; o < order.length; o++) {
+      const c = order[o]
+      const tone = toneOf(sc.cId[c])
+      if (tone < 0) continue
+      const row = pal[tone]
+      const q1 = sc.cQ0[c] + sc.cQn[c]
+      for (let q = sc.cQ0[c]; q < q1; q++) {
+        const v = q * 4
+        const lvl = Math.max(0, Math.min(SHADES - 1, Math.round(((sc.qShade[q] - 0.6) / 0.4) * (SHADES - 1))))
+        const fill = row[lvl]
+        if (fill !== curFill) {
+          if (open) ctx.fill()
+          curFill = fill
+          ctx.fillStyle = fill
+          ctx.beginPath()
+          open = true
+        }
+        ctx.moveTo(x[v], y[v])
+        ctx.lineTo(x[v + 1], y[v + 1])
+        ctx.lineTo(x[v + 2], y[v + 2])
+        ctx.lineTo(x[v + 3], y[v + 3])
+        ctx.closePath()
+      }
+    }
+    if (open) ctx.fill()
+    return
+  }
+
   if (edge) {
     ctx.strokeStyle = edge
     ctx.lineWidth = 0.75
@@ -97,8 +140,9 @@ export function paintScene(
     const tone = toneOf(sc.cId[c])
     if (tone < 0) continue
     const row = pal[tone]
-    const q1 = sc.cQ0[c] + sc.cQn[c]
-    for (let q = sc.cQ0[c]; q < q1; q++) {
+    const q0 = sc.cQ0[c]
+    const q1 = q0 + sc.cQn[c]
+    for (let q = q0; q < q1; q++) {
       const v = q * 4
       // shade runs 0.6..1 for lit faces
       const lvl = Math.max(0, Math.min(SHADES - 1, Math.round(((sc.qShade[q] - 0.6) / 0.4) * (SHADES - 1))))
@@ -110,7 +154,18 @@ export function paintScene(
       ctx.lineTo(x[v + 3], y[v + 3])
       ctx.closePath()
       ctx.fill()
-      if (edge) ctx.stroke()
+    }
+    if (edge) {
+      ctx.beginPath()
+      for (let q = q0; q < q1; q++) {
+        const v = q * 4
+        ctx.moveTo(x[v], y[v])
+        ctx.lineTo(x[v + 1], y[v + 1])
+        ctx.lineTo(x[v + 2], y[v + 2])
+        ctx.lineTo(x[v + 3], y[v + 3])
+        ctx.closePath()
+      }
+      ctx.stroke()
     }
     if (afterCell) afterCell(c)
   }
@@ -150,12 +205,30 @@ type StageProps = {
   maxWidth?: number
 }
 
+// Mobile / coarse-pointer detection for lighter DPR and background frame pacing.
+export const isCoarse = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
+
+// Set by dueToMeasure when it skips a frame due to throttling; Stage reads it
+// right after draw() and schedules one trailing repaint when not animating so
+// the readout always settles to the exact final value after a drag or scrub.
+let pendingMeasureGap = 0
+
 export function Stage({ height, draw, label, animate = false, clockKey = 0, onDrag, onTap, maxWidth }: StageProps) {
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const live = useRef({ draw, animate, onDrag, onTap, height })
   live.current = { draw, animate, onDrag, onTap, height }
-  const st = useRef({ w: 0, h: 0, t: 0, last: 0, raf: 0, onScreen: false, theme: null as Theme | null })
+  const st = useRef({
+    w: 0,
+    h: 0,
+    t: 0,
+    last: 0,
+    lastPaint: 0,
+    raf: 0,
+    trailTimer: 0,
+    onScreen: false,
+    theme: null as Theme | null,
+  })
 
   const kick = useRef<() => void>(() => {})
 
@@ -164,24 +237,41 @@ export function Stage({ height, draw, label, animate = false, clockKey = 0, onDr
     const el = wrap.current!
     const s = st.current
     const ctx = cv.getContext('2d')!
+    const coarse = isCoarse()
+    const stageDpr = () => Math.min(coarse ? 1.5 : 2, window.devicePixelRatio || 1)
 
     const paint = () => {
       if (!s.w) return
       if (!s.theme) s.theme = readTheme(cv)
-      const dpr = Math.min(2, window.devicePixelRatio || 1)
+      const dpr = stageDpr()
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, s.w, s.h)
+      pendingMeasureGap = 0
       live.current.draw({ ctx, w: s.w, h: s.h, theme: s.theme, t: s.t, animating: live.current.animate })
+      if (pendingMeasureGap > 0 && !live.current.animate) {
+        if (s.trailTimer) clearTimeout(s.trailTimer)
+        s.trailTimer = window.setTimeout(() => {
+          s.trailTimer = 0
+          kick.current()
+        }, pendingMeasureGap + 20)
+      }
     }
     const tick = (now: number) => {
       s.raf = 0
       const run = live.current.animate && s.onScreen && !document.hidden
       if (run) {
+        // Pace background auto-animations to ~30 fps on phones/tablets; user drags
+        // and desktop run at full display refresh rate.
+        if (coarse && s.lastPaint && now - s.lastPaint < 30) {
+          s.raf = requestAnimationFrame(tick)
+          return
+        }
         if (s.last) s.t += Math.min(0.1, (now - s.last) / 1000)
         s.last = now
       } else {
         s.last = 0
       }
+      s.lastPaint = now
       paint()
       if (run) s.raf = requestAnimationFrame(tick)
     }
@@ -192,7 +282,7 @@ export function Stage({ height, draw, label, animate = false, clockKey = 0, onDr
       const w = Math.floor(el.clientWidth)
       if (!w) return
       const h = Math.round(live.current.height(w))
-      const dpr = Math.min(2, window.devicePixelRatio || 1)
+      const dpr = stageDpr()
       if (w !== s.w || h !== s.h || cv.width !== Math.round(w * dpr)) {
         s.w = w
         s.h = h
@@ -204,10 +294,13 @@ export function Stage({ height, draw, label, animate = false, clockKey = 0, onDr
     }
     const ro = new ResizeObserver(resize)
     ro.observe(el)
-    const io = new IntersectionObserver((es) => {
-      s.onScreen = es[0]?.isIntersecting ?? false
-      kick.current()
-    })
+    const io = new IntersectionObserver(
+      (es) => {
+        s.onScreen = es[0]?.isIntersecting ?? false
+        kick.current()
+      },
+      { threshold: 0.05 },
+    )
     io.observe(el)
     const mq = matchMedia('(prefers-color-scheme: dark)')
     const scheme = () => {
@@ -224,7 +317,9 @@ export function Stage({ height, draw, label, animate = false, clockKey = 0, onDr
       mq.removeEventListener('change', scheme)
       document.removeEventListener('visibilitychange', vis)
       if (s.raf) cancelAnimationFrame(s.raf)
+      if (s.trailTimer) clearTimeout(s.trailTimer)
       s.raf = 0
+      s.trailTimer = 0
     }
   }, [])
 
@@ -238,7 +333,29 @@ export function Stage({ height, draw, label, animate = false, clockKey = 0, onDr
     kick.current()
   })
 
-  const drag = useRef<{ id: number; x: number; y: number; moved: number } | null>(null)
+  // Coalesce rapid pointermove events (e.g. 120 Hz touch) to at most one onDrag per frame.
+  const drag = useRef<{
+    id: number
+    x: number
+    y: number
+    sx: number
+    sy: number
+    moved: number
+    locked: boolean
+    pdx: number
+    pdy: number
+    raf: number
+  } | null>(null)
+  const flushDrag = () => {
+    const d = drag.current
+    if (!d) return
+    d.raf = 0
+    const dx = d.pdx
+    const dy = d.pdy
+    d.pdx = 0
+    d.pdy = 0
+    if (dx || dy) live.current.onDrag?.(dx, dy)
+  }
   const interactive = Boolean(onDrag || onTap)
 
   return (
@@ -252,7 +369,19 @@ export function Stage({ height, draw, label, animate = false, clockKey = 0, onDr
         onPointerDown={
           interactive
             ? (e) => {
-                drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 }
+                if (drag.current?.raf) cancelAnimationFrame(drag.current.raf)
+                drag.current = {
+                  id: e.pointerId,
+                  x: e.clientX,
+                  y: e.clientY,
+                  sx: e.clientX,
+                  sy: e.clientY,
+                  moved: 0,
+                  locked: e.pointerType !== 'touch',
+                  pdx: 0,
+                  pdy: 0,
+                  raf: 0,
+                }
                 e.currentTarget.setPointerCapture(e.pointerId)
               }
             : undefined
@@ -263,11 +392,22 @@ export function Stage({ height, draw, label, animate = false, clockKey = 0, onDr
                 const d = drag.current
                 if (!d || d.id !== e.pointerId) return
                 const dx = e.clientX - d.x
-                const dy = e.pointerType === 'touch' ? 0 : e.clientY - d.y
-                d.moved += Math.abs(dx) + Math.abs(e.clientY - d.y)
+                const rawDy = e.clientY - d.y
+                d.moved += Math.abs(dx) + Math.abs(rawDy)
                 d.x = e.clientX
                 d.y = e.clientY
-                if (dx || dy) live.current.onDrag?.(dx, dy)
+                if (!d.locked) {
+                  // On touch, vertical swipes scroll the page (touch-action: pan-y).
+                  // Once a horizontal drag locks in, the browser stops scrolling and
+                  // both yaw (dx) and pitch (dy) rotate smoothly in 3D.
+                  const tx = Math.abs(e.clientX - d.sx)
+                  const ty = Math.abs(e.clientY - d.sy)
+                  if (tx > 6 && tx >= ty * 0.85) d.locked = true
+                  else return
+                }
+                d.pdx += dx
+                d.pdy += rawDy
+                if (!d.raf) d.raf = requestAnimationFrame(flushDrag)
               }
             : undefined
         }
@@ -275,6 +415,10 @@ export function Stage({ height, draw, label, animate = false, clockKey = 0, onDr
           interactive
             ? (e) => {
                 const d = drag.current
+                if (d?.raf) {
+                  cancelAnimationFrame(d.raf)
+                  flushDrag()
+                }
                 drag.current = null
                 if (d && d.moved < 6 && live.current.onTap) {
                   const r = e.currentTarget.getBoundingClientRect()
@@ -283,7 +427,14 @@ export function Stage({ height, draw, label, animate = false, clockKey = 0, onDr
               }
             : undefined
         }
-        onPointerCancel={interactive ? () => (drag.current = null) : undefined}
+        onPointerCancel={
+          interactive
+            ? () => {
+                if (drag.current?.raf) cancelAnimationFrame(drag.current.raf)
+                drag.current = null
+              }
+            : undefined
+        }
         onKeyDown={
           interactive
             ? (e) => {
@@ -406,11 +557,19 @@ export function layerTones(theme: Theme, n: number): RGB[] {
   )
 }
 
-// Measure at most every `gap` ms while animating, and always when still.
+// Measure at most every `gap` ms during continuous animation or dragging.
+// When skipped while not animating, signals Stage to run one trailing paint so
+// the readout always settles to the exact final pose as soon as interaction ends.
 export function dueToMeasure(m: { key: string; at: number }, key: string, animating: boolean, gap = 140): boolean {
   if (key === m.key) return false
   const now = performance.now()
-  if (animating && now - m.at < gap) return false
+  const minGap = isCoarse() ? Math.max(gap, 220) : gap
+  if (now - m.at < minGap) {
+    if (!animating && (pendingMeasureGap === 0 || minGap < pendingMeasureGap)) {
+      pendingMeasureGap = minGap - (now - m.at)
+    }
+    return false
+  }
   m.key = key
   m.at = now
   return true

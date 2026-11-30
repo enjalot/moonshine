@@ -119,9 +119,13 @@ export function cubelets(
   const X = sc.x
   const Y = sc.y
   const Dp = sc.d
+  const solidShellOnly = ortho && !mask && !fills && fill >= 0.999 && nx > 2 && ny > 2 && nz > 2
   for (let k = 0; k < nz; k++) {
+    const kInterior = solidShellOnly && k > 0 && k < nz - 1
     for (let j = 0; j < ny; j++) {
+      const jkInterior = kInterior && j > 0 && j < ny - 1
       for (let i = 0; i < nx; i++) {
+        if (jkInterior && i > 0 && i < nx - 1) continue
         const id = i + nx * (j + ny * k)
         if (mask && !mask[id]) continue
         const h = (fills ? fills[id] : fill) / 2
@@ -308,24 +312,40 @@ function tri(
   if (maxy > H - 1) maxy = H - 1
   const ids = buf.id
   const zs = buf.z
+  // Incremental linear edge functions (identical barycentric values, 2 adds per pixel).
+  const dw0x = (y1 - y2) * inv
+  const dw0y = (x2 - x1) * inv
+  const dw1x = (y2 - y0) * inv
+  const dw1y = (x0 - x2) * inv
+  const dd0 = d0 - d2
+  const dd1 = d1 - d2
+  const ddx = dw0x * dd0 + dw1x * dd1
+  const ddy = dw0y * dd0 + dw1y * dd1
+  const px0 = minx + 0.5
+  const py0 = miny + 0.5
+  let rw0 = ((x1 - px0) * (y2 - py0) - (x2 - px0) * (y1 - py0)) * inv
+  let rw1 = ((x2 - px0) * (y0 - py0) - (x0 - px0) * (y2 - py0)) * inv
+  let rdd = d2 + rw0 * dd0 + rw1 * dd1
   for (let yy = miny; yy <= maxy; yy++) {
-    const py = yy + 0.5
     const row = yy * W
+    let w0 = rw0
+    let w1 = rw1
+    let dd = rdd
     for (let xx = minx; xx <= maxx; xx++) {
-      const px = xx + 0.5
-      const w0 = ((x1 - px) * (y2 - py) - (x2 - px) * (y1 - py)) * inv
-      if (w0 < 0) continue
-      const w1 = ((x2 - px) * (y0 - py) - (x0 - px) * (y2 - py)) * inv
-      if (w1 < 0) continue
-      const w2 = 1 - w0 - w1
-      if (w2 < 0) continue
-      const dd = w0 * d0 + w1 * d1 + w2 * d2
-      const at = row + xx
-      if (dd > zs[at]) {
-        zs[at] = dd
-        ids[at] = id
+      if (w0 >= 0 && w1 >= 0 && w0 + w1 <= 1) {
+        const at = row + xx
+        if (dd > zs[at]) {
+          zs[at] = dd
+          ids[at] = id
+        }
       }
+      w0 += dw0x
+      w1 += dw1x
+      dd += ddx
     }
+    rw0 += dw0y
+    rw1 += dw1y
+    rdd += ddy
   }
 }
 
@@ -490,6 +510,9 @@ export class Tess {
   y: Float32Array
   d: Float32Array
   order: Uint32Array
+  private tmpOrder: Uint32Array
+  private keys: Uint32Array
+  private bins: Int32Array
   constructor(n: number) {
     this.n = n
     this.count = n * n * n * n
@@ -497,6 +520,9 @@ export class Tess {
     this.y = new Float32Array(this.count)
     this.d = new Float32Array(this.count)
     this.order = new Uint32Array(this.count)
+    this.tmpOrder = new Uint32Array(this.count)
+    this.keys = new Uint32Array(this.count)
+    this.bins = new Int32Array(2048)
   }
   project(alpha: number, beta: number, R: Mat3, s: number, cx: number, cy: number) {
     const n = this.n
@@ -505,23 +531,87 @@ export class Tess {
     const sa = Math.sin(alpha)
     const cb = Math.cos(beta)
     const sb = Math.sin(beta)
+    const r0 = R[0], r1 = R[1], r2 = R[2]
+    const r3 = R[3], r4 = R[4], r5 = R[5]
+    const r6 = R[6], r7 = R[7], r8 = R[8]
+    const X = this.x
+    const Y = this.y
+    const D = this.d
     let at = 0
-    for (let l = 0; l < n; l++)
-      for (let k = 0; k < n; k++)
-        for (let j = 0; j < n; j++)
+    for (let l = 0; l < n; l++) {
+      const w = l - o
+      const wSa = w * sa
+      const wCa = w * ca
+      for (let k = 0; k < n; k++) {
+        const z = k - o
+        const zCb = z * cb
+        const zSb = z * sb
+        for (let j = 0; j < n; j++) {
+          const y = j - o
+          const r1y = r1 * y
+          const r4y = r4 * y
+          const r7y = r7 * y
           for (let i = 0; i < n; i++) {
-            const [x3, y3, z3, w3] = turn4(i - o, j - o, k - o, l - o, ca, sa, cb, sb)
-            this.x[at] = cx + s * (R[0] * x3 + R[1] * y3 + R[2] * z3)
-            this.y[at] = cy - s * (R[3] * x3 + R[4] * y3 + R[5] * z3)
-            this.d[at] = R[6] * x3 + R[7] * y3 + R[8] * z3 + 1e-3 * w3
+            const x = i - o
+            const x3 = x * ca + wSa
+            const w1 = -x * sa + wCa
+            const z3 = zCb + w1 * sb
+            const w3 = -zSb + w1 * cb
+            X[at] = cx + s * (r0 * x3 + r1y + r2 * z3)
+            Y[at] = cy - s * (r3 * x3 + r4y + r5 * z3)
+            D[at] = r6 * x3 + r7y + r8 * z3 + 1e-3 * w3
             at++
           }
+        }
+      }
+    }
   }
   sort(): Uint32Array {
-    const o = this.order
-    for (let i = 0; i < this.count; i++) o[i] = i
+    // 2-pass 11-bit radix sort over normalized depth (22-bit precision, zero comparator overhead).
+    const count = this.count
     const d = this.d
-    o.sort((a, b) => d[a] - d[b])
+    const keys = this.keys
+    const bins = this.bins
+    const o = this.order
+    const tmp = this.tmpOrder
+    let min = Infinity
+    let max = -Infinity
+    for (let i = 0; i < count; i++) {
+      const v = d[i]
+      if (v < min) min = v
+      if (v > max) max = v
+    }
+    const span = max - min
+    const scale = span > 0 ? 4194303 / span : 0
+    bins.fill(0)
+    for (let i = 0; i < count; i++) {
+      const k = ((d[i] - min) * scale) >>> 0
+      keys[i] = k
+      bins[k & 2047]++
+    }
+    let sum = 0
+    for (let b = 0; b < 2048; b++) {
+      const c = bins[b]
+      bins[b] = sum
+      sum += c
+    }
+    for (let i = 0; i < count; i++) {
+      const b = keys[i] & 2047
+      tmp[bins[b]++] = i
+    }
+    bins.fill(0)
+    for (let i = 0; i < count; i++) bins[(keys[tmp[i]] >>> 11) & 2047]++
+    sum = 0
+    for (let b = 0; b < 2048; b++) {
+      const c = bins[b]
+      bins[b] = sum
+      sum += c
+    }
+    for (let i = 0; i < count; i++) {
+      const idx = tmp[i]
+      const b = (keys[idx] >>> 11) & 2047
+      o[bins[b]++] = idx
+    }
     return o
   }
 }

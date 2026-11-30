@@ -80,7 +80,6 @@ export default function GridAndCube(props: FigureProps) {
 
   const kit = useMemo(
     () => ({
-      grid: new Scene(n * n),
       cube: new Scene(n * n * n),
       meter: new Meter([n, n, n]),
     }),
@@ -108,7 +107,8 @@ export default function GridAndCube(props: FigureProps) {
     const side = Math.min(panel / 1.74, 230)
     const s = side / n
     const pal = palette(theme, layerTones(theme, n))
-    const edge = css(theme.figBg, 0.55)
+    const showEdge = s * fill >= 11
+    const edge = showEdge ? css(theme.figBg, 0.55) : null
     const cxs = [panel / 2, panel + gap + panel / 2]
 
     // the grid's own square, behind both, so the two outlines can be compared
@@ -118,9 +118,14 @@ export default function GridAndCube(props: FigureProps) {
     for (const cx of cxs) ctx.strokeRect(cx - side / 2, h / 2 - side / 2, side, side)
     ctx.setLineDash([])
 
-    kit.grid.reset()
-    cubelets(kit.grid, [n, n, 1], fill, { R: rotYP(0, 0), cam: ORTHO, s, cx: cxs[0], cy: h / 2 })
-    paintScene(ctx, kit.grid, pal, () => 0, edge)
+    // Left panel: flat n × n grid drawn directly with fillRect (no 3D projection or sort needed).
+    const cellSize = s * fill
+    const pad = (s - cellSize) / 2
+    const gx0 = cxs[0] - side / 2 + pad
+    const gy0 = h / 2 - side / 2 + pad
+    ctx.fillStyle = pal[0][Math.round(((0.6 + 0.4 * 0.57 - 0.6) / 0.4) * 7)]
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < n; i++) ctx.fillRect(gx0 + i * s, gy0 + j * s, cellSize, cellSize)
 
     kit.cube.reset()
     cubelets(kit.cube, [n, n, n], fill, { R: rotYP(yaw, pitch), cam: ORTHO, s, cx: cxs[1], cy: h / 2 })
@@ -134,8 +139,15 @@ export default function GridAndCube(props: FigureProps) {
   }
 
   const onDrag = (dx: number, dy: number) => {
-    const [y, p] = pose.current
-    setUser([y + dx * DRAG_RAD, clampPitch(p + dy * DRAG_RAD)])
+    // Cancel any active term-highlight blend immediately so it never fights the user's drag.
+    if (blend.current) {
+      blend.current = null
+      setBlending(false)
+    }
+    const next: [number, number] = [pose.current[0] + dx * DRAG_RAD, clampPitch(pose.current[1] + dy * DRAG_RAD)]
+    // Update pose.current synchronously so rapid drags never drop deltas against stale state.
+    pose.current = next
+    setUser(next)
   }
 
   return (

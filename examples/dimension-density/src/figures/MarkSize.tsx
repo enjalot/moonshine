@@ -65,13 +65,30 @@ export default function MarkSize(props: FigureProps) {
   const stillFill = partFill ?? userFill ?? (reduced ? rest : null)
   const animate = stillFill === null
 
-  // The whole curve for this view, a moment after the view stops changing.
+  // The whole curve for this view, measured in short non-blocking slices a moment
+  // after the view stops changing so mobile never freezes during drag.
   useEffect(() => {
-    const id = setTimeout(() => {
-      const m = new Meter([N, N, N])
-      setCurve(FILLS.map((f) => countAtLeast(m.measure(f, view[0], view[1]), MIN_PX)))
-    }, 160)
-    return () => clearTimeout(id)
+    let cancelled = false
+    let timer = 0
+    const out: number[] = []
+    const m = new Meter([N, N, N])
+    const run = () => {
+      if (cancelled) return
+      const until = performance.now() + 8
+      while (out.length < FILLS.length && performance.now() < until) {
+        out.push(countAtLeast(m.measure(FILLS[out.length], view[0], view[1]), MIN_PX))
+      }
+      if (out.length === FILLS.length) {
+        setCurve(out.slice())
+      } else {
+        timer = window.setTimeout(run, 16)
+      }
+    }
+    timer = window.setTimeout(run, 180)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
   }, [view])
 
   const draw = (f: Frame) => {
@@ -80,9 +97,10 @@ export default function MarkSize(props: FigureProps) {
     const fill = stillFill ?? 0.6 + 0.4 * Math.cos((2 * Math.PI * f.t) / sweep)
     const side = Math.min(w, h) / 1.74
     const pal = palette(theme, layerTones(theme, N))
+    const edge = fill > 0.5 && (side / N) * fill >= 11 ? css(theme.figBg, 0.5) : null
     kit.sc.reset()
     cubelets(kit.sc, [N, N, N], fill, { R: rotYP(view[0], view[1]), cam: ORTHO, s: side / N, cx: w / 2, cy: h / 2 })
-    paintScene(ctx, kit.sc, pal, (id) => N - 1 - Math.floor(id / (N * N)), fill > 0.5 ? css(theme.figBg, 0.5) : null)
+    paintScene(ctx, kit.sc, pal, (id) => N - 1 - Math.floor(id / (N * N)), edge)
 
     if (dueToMeasure(meas.current, `${view[0].toFixed(4)},${view[1].toFixed(4)},${fill.toFixed(3)}`, f.animating, 110)) {
       const counts = kit.meter.measure(fill, view[0], view[1])

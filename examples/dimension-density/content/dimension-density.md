@@ -60,7 +60,20 @@ Even a narrow gap changes that. With the 28 px marks from the first figure, open
 
 The scoreboard on the right is the flat alternative. Ten layers side by side hide nothing, and they need ten grids of screen, or cells with a tenth of the area. The tumble gets the same coverage and pays for it with a few seconds of movement.
 
-The argument that this is a good trade is perceptual, and this article does not test it. A turn is one continuous motion where every frame stays a coherent picture. Our visual system even recovers depth from that motion alone, the same way the flat shadow of a turning wire frame suddenly looks solid (the kinetic depth effect). We seem to keep track of where things are across a turn without counting. Paging through ten separate grids offers none of that continuity.
+The argument that this is a good trade is perceptual, and earlier HCI studies have measured parts of it. A turn is one continuous motion where every frame stays a coherent picture. Our visual system even recovers depth from that motion alone, the same way the flat shadow of a turning wire frame suddenly looks solid (the kinetic depth effect). When Colin Ware and Glenn Franck tested 3D node-link graphs against flat 2D ones, motion cues alone let readers trace graphs 2.2 times as large accurately, outperforming stereo alone (1.6 times) and reaching 3 times when motion and stereo worked together (Ware & Franck, 1996). We seem to keep track of where things are across a turn without counting, whereas paging through ten separate grids offers none of that continuity.
+
+## Rocking gently instead of tumbling
+
+A full tumble flips the cube over so the back comes to the front, which can cost you your bearings. A smaller alternative is micro-parallax: rocking the view gently back and forth, the way shifting your head in front of a window lets you peek behind a frame without ever losing which side is front.
+
+:::figure{id=wiggle}
+### Cells uncovered by a gentle rock around the three-quarter view
+The cube traces a small figure-8 sway without turning over. Switch mark sizes or adjust the sway angle; the scoreboard counts every cell that has shown at least 16 px.
+:::
+
+The catch is that a small sway needs room between the marks to work. With touching marks or the narrow 28 px gaps of the first figure, rocking ±20° reveals nothing past the 271 surface cells. Shrink the marks to half width (16 px), and the same gentle ±20° sway jumps visibility from 664 cells to 947 without ever flipping the cube around.
+
+That echoes a broader finding from large-display and spatial-navigation studies: small physical or head-coupled motions carry far lower cognitive overhead than virtual spinning or flying, because your sense of up, down, and front stays anchored (Ball, North & Bowman, 2007; Ware & Franck, 1996).
 
 ## Opening the shell
 
@@ -77,7 +90,7 @@ Compare how the same 500 tiles share the frame as the walls fold up and you step
 - **Folded into a room** from ten cells back, all 500 tiles still show without overlap, but perspective shifts the budget: the back wall roughly doubles in area per tile, the nearest side tiles grow larger still, and the far corners squeeze down.
 - **Stepping forward** slides the side walls out of the frame so the back wall can grow. Halfway in, 300 tiles remain; at the doorway, the back wall fills the frame as a full-size 10 × 10 grid.
 
-The room does not add pixels either; it changes which cells get them. One picture holds a region in full detail with its surroundings compressed toward the edges, and a step forward or back changes the split. Nothing has to be turned to see all of it, which makes the shell the cheapest 3D arrangement to read.
+The room does not add pixels either; it changes which cells get them. One picture holds a region in full detail with its surroundings compressed toward the edges, and a step forward or back changes the split. That is the same focus-and-context idea behind Xerox PARC's Perspective Wall, which folded a wide flat timeline onto angled side wings (Mackinlay, Robertson & Card, 1991). Later VR studies of small multiples found a similar pattern: once you have many panels, an open semi-circular shell around the viewer beats a full 360° enclosure, which tends to disorient people (Liu et al., 2020). Nothing has to be turned to see all of the shell, which makes it the cheapest 3D arrangement to read.
 
 ## Flying in
 
@@ -89,6 +102,19 @@ Marks are about 10 px in 32 px slots. On the scoreboard a cell is faint once it 
 :::
 
 From outside the lattice, over 600 cells show as dots, yet none is large enough to label. Flying through the middle only brings at most 33 cells into label range at any instant, yet one weaving pass labels 291 of the 1,000 while passing every other cell as a dot. The labelled cells on the scoreboard trace the path. Reading in flight happens in a small region around us, and which cells get read depends on where we choose to go.
+
+## Peeling the cube with a cutting plane
+
+Shrinking marks, tumbling, folding into a room, and flying inside are only part of the 3D occlusion toolkit. In their taxonomy of 50 occlusion techniques, Niklas Elmqvist and Philippas Tsigas group the space into five families: tour planners, multiple viewports, projection distorters, virtual X-ray transparency, and volumetric probes that carve open the volume (Elmqvist & Tsigas, 2008).
+
+Sweeping a cutting plane through a cube of full-size marks is the simplest volumetric probe. Instead of shrinking cells to dots or flying inside blind, it peels layers off one by one while keeping the rest of the cube behind the cut as spatial context.
+
+:::figure{id=cutaway}
+### Peeling the cube layer by layer at full mark size
+Marks stay at 28 px throughout. On the scoreboard a cell turns faint once it has shown as a dot (16 px) and solid once it has reached label size (576 px). Drag to turn the sliced cube, or switch which face you peel from.
+:::
+
+Measured by the same 320 px rule, peeling is the only 3D view here that brings all 1,000 cells to full label size (at least 576 px each). Up to 109 cells hit label size at once, and cells on an exposed interior face average over 800 px, roughly the size of the flat grid's tiles. Compared to flying (291 cells labelled) or tumbling a 10 × 10 × 10 cube (360 cells at label size), a cutting plane trades continuous parallax for clean, distortion-free reading inside a cube's footprint.
 
 ## How dense can the cube get?
 
@@ -142,7 +168,7 @@ The orange ball buried inside fares even worse. At 19 px, none of its 302 cells 
 
 Part of this is the pixel budget. A 320 × 320 square only has about 10 px to give each of 10,000 cells even with zero overlap, which is already below the 16 px a cell needs to show. The step from the grid to the cube cost a factor of ten in pixels per cell and left room to spare, and this one costs another factor of ten and there is none left. Try 4 or 6 cells per side to see the structure with enough pixels to go round.
 
-The other part is the turning. In the cube, the cells that hide each other are in front of one another, and a turn of the head sorts them out. Here two cells can land on the same spot in the 3D picture while being far apart along the fourth axis, and the rotation that separates them is not one we have any practice with.
+The other part is the turning. In the cube, the cells that hide each other are in front of one another, and a turn of the head sorts them out. Here two cells can land on the same spot in the 3D picture while being far apart along the fourth axis, and the rotation that separates them is not one we have much practice with. Virtual reality studies suggest humans are not strictly locked to 3D: with brief exposure, people can make above-chance length and angle judgments in 4D using visual imagery, though those mental images remain fragile and short-lived (Ambinder et al., 2009).
 
 The shell does not carry over either. The surface of a cube is six flat squares, and a flat picture can show a flat surface without overlap, which is what the room did. The surface of a four-dimensional box is eight cubes (5,904 of the 10,000 cells, more than half the whole lattice), and each of those cubes has an inside of its own. A screen is two-dimensional, like a retina. Three dimensions is just one step beyond a flat picture, so motion can supply the missing axis; four dimensions asks motion to cover two.
 
@@ -151,11 +177,15 @@ The shell does not carry over either. The surface of a cube is six flat squares,
 If projecting the fourth axis costs too much, we can give it to something else. One option is time: show one cube at a time and scrub through the ten. Another is screen area: lay the ten cubes out in a row. A third is to give up on depth altogether and lay all four axes flat, as a 10 × 10 arrangement of 10 × 10 grids.
 
 :::figure{id=fourth-axis}
-### The same 10,000 cells, sliced and laid flat
-The orange cells are the same ball as in the figure above. In the sliced view the grey dots are the other cells of the current slice, and the cube can be dragged; the row underneath turns with it.
+### The same 10,000 cells, sliced, prosected, and laid flat
+The orange cells are the same ball as in the figure above. Use the slab control to widen a single slice into a multi-slice prosection, or switch to the flat grid of grids. The cube can be dragged; the row underneath turns with it.
 :::
 
-Sliced, the ball is easy to find. It first appears in slice 2 as a small cluster of 8 cells, swells to 88 cells across the middle slices, and disappears after slice 7, just as a sphere should when a plane cuts through it. Each slice is an ordinary cube that we can turn or fly into, so everything from the earlier sections still applies, ten times over. The row of ten shows the whole ball at once at a tenth of the width.
+Sliced one layer at a time, the ball is easy to find. It first appears in slice 2 as a small cluster of 8 cells, swells to 88 cells across the middle slices, and disappears after slice 7, just as a sphere should when a plane cuts through it. Each slice is an ordinary cube that we can turn or fly into, so everything from the earlier sections still applies, ten times over. The row of ten shows the whole ball at once at a tenth of the width.
+
+Between pure slicing and full 4D projection sits a middle ground that George Furnas and Andreas Buja called a **prosection**: take a thickened slab along the extra axis and project only the cells inside that slab (Furnas & Buja, 1994). Pure projections catch low-dimensional structure like lines and clusters anywhere in the space, while thin sections catch boundaries and hollow interiors. Try widening the slab control above from 1 slice to 3 slices (232 of the ball's 302 cells stay visible together without drowning in all 10,000) and then to all 10, where clutter returns.
+
+A fourth way to spend depth is to avoid resting in 3D at all. **ScatterDice** keeps every resting view as a crisp 2D scatterplot and uses a brief 3D cube roll only to animate from one pair of axes to the next, borrowing kinetic depth to preserve which dots went where without paying 3D's static occlusion tax (Elmqvist, Dragicevic & Fekete, 2008).
 
 The grid of grids hides nothing and needs no movement at all. Its cost is size and adjacency. At this figure's full width each cell is under 6 px wide, and on a phone about 3 px. Two cells that touch along the third or fourth axis are drawn a whole block apart, so the ball arrives as a patch of separate discs that we have to reassemble in our heads.
 
@@ -163,17 +193,63 @@ The grid of grids hides nothing and needs no movement at all. Its cost is size a
 
 At one instant, pixels are the limit, and a cube does not show more cells than a flat picture of the same area could. In these measurements its best still view used about a third of the budget. With movement it does show more than one screenful, and it keeps a million cells a hundred steps across where a flat map needs a thousand. The fourth axis did not repeat that gain. Projected, it ran out of pixels and out of rotations we can follow, and it worked better as a slider on top of a cube.
 
-Three assumptions here are left untested:
+Three assumptions here set the boundaries of these measurements:
 
-- **Perceptual cost.** We assume a smooth turn or step is easier to track than flipping pages or panning a flat map.
-- **Full occupancy.** Every slot here holds a cell. Real data, such as an embedding map, leaves lots of empty space, and empty slots hide nothing, which should favour the cube.
-- **Simple marks.** Each cell here is a coloured block. Text and images need far more pixels, and the label threshold in the scaling chart suggests that shifts the balance sharply.
+- **Perceptual cost.** Whether a smooth turn beats paging or small multiples depends heavily on the task and the display. On flat desktop monitors, empirical studies often find that interactive 3D scatterplots rarely beat well-chosen 2D projections for cluster inspection (Sedlmair, Munzner & Tory, 2013) and static 3D layouts do not improve spatial memory (Cockburn & McKenzie, 2002). In head-tracked stereoscopic VR, where motion couples directly to your head and body, 3D cluster identification can pull ahead of desktop 2D views (Kraus et al., 2020).
+- **Full occupancy.** Every slot here holds a cell. Real data, such as an embedding map, leaves lots of empty space, and empty slots hide nothing. Measured in the same 320 px cube with 28 px marks at the three-quarter view, emptying three quarters of the slots raises still visibility from 27% (271 of 1,000) to 80% (199 of 250), and at 10% occupancy nearly every cell shows without moving (96 of 100).
+- **Simple marks.** Each cell here is a coloured block. Text and images need far more pixels, and the label threshold in the scaling chart suggests that shifts the balance sharply toward flat layouts or cutaway slices.
 
-The first of these can at least be tried on ourselves. In the figure below one cell in 1,000 is orange, and the job is to find it and click it. Half of the trials hide it in ten flat layers that we page through, and the other half in a cube with gaps that we turn. The targets are the same in both halves, in a different order.
+## Trying the perceptual trade-offs yourself
+
+Empirical papers split "perceptual cost" into distinct tasks, and three short self-tests let you feel why 2D and 3D swap winners. None of the times or scores below leave your browser; a handful of trials from one person is a way to feel the mechanism, not a formal study.
+
+### 1. Visual search: paging versus turning
+
+First, finding a single target you can recognise on sight. One cell in 1,000 is orange, and the job is to find and click it. Half of the trials hide it in ten flat layers that you page through, and the other half in a cube with gaps that you turn. The targets are the same in both halves, in a different order.
 
 :::figure{id=find-cell}
 ### Finding one cell by paging and by turning
 The times are your own and are not stored anywhere. Marks are half the width of their slots in both views, and each trial starts from the front layer or the three-quarter view. A dozen trials from one person is a way to feel the difference, not a measurement of it.
 :::
 
-This only covers finding a cell we can recognise on sight. The cube has a head start, because with gaps this size about two thirds of its cells already show before any turning, while a page shows a tenth of them. It says nothing yet about remembering where a cell was, which is the part of the hunch that leans hardest on perception.
+Here the cube has a real head start: with half-width gaps about two thirds of its cells already show before any turning, while a single page shows a tenth of them.
+
+### 2. Visual comparison: side by side versus across a turn
+
+Search only asks you to spot one thing. Comparison asks you to hold one pattern in mind while checking another. Matthew Plumlee and Colin Ware compared zooming interfaces against simultaneous multi-window views and found that visual working memory holds very little during active comparison: when you have to navigate away from one item to inspect another, error rates rise sharply compared to flicking your eyes between two side-by-side views (Plumlee & Ware, 2006).
+
+In the test below, one 10 × 10 face has 1 more marked cell than the other (orange versus teal). Half the trials show both faces side by side; the other half put them on opposite sides of a solid cube so you have to turn the cube to compare them.
+
+:::figure{id=compare-cells}
+### Comparing two faces side by side and across a turning cube
+Count or estimate which colour has 1 more marked cell. Drag the cube or press Flip 180° to check the back face.
+:::
+
+### 3. Shape understanding versus reading depth
+
+A third split comes from Mark St. John and colleagues, who tested 2D plan views against 3D perspective views across two families of tasks (St. John et al., 2001). Three-dimensional views helped people recognise overall 3D shapes because all three axes stayed visually integrated, while 2D views won on judging exact relative positions, where perspective and overlap get in the way.
+
+This final test mixes both tasks across a turning 3D cube and ten numbered flat slices: half the trials ask you to identify a hidden 3D shape (a hollow ring, a diagonal rod, or two separate balls), and half ask which of two cells sits deeper in the lattice.
+
+:::figure{id=shape-vs-position}
+### Recognising 3D shape versus judging exact depth
+In the cube view, layer 1 (the front face) is outlined in orange. Compare the top two rows (shape) against the bottom two (depth) to see whether your times cross over between views.
+:::
+
+Putting all three tests beside the pixel counts gives a sharper answer than "2D or 3D". Flat layouts win when you need exact coordinates, readable labels, or side-by-side comparison without taxing visual working memory. Three dimensions earns its keep when the structure itself is volumetric, when the space is sparse enough to see through, or when small continuous motions (gentle rocking, cutting planes, or brief transitions between flat views) uncover hidden neighbours without breaking your bearings.
+
+## References
+
+- Ambinder, M. S., Wang, R. F., Crowell, J. A., Francis, G. K., & Brinkmann, P. (2009). Human four-dimensional spatial intuition in virtual reality. *Psychonomic Bulletin & Review*, 16(5), 818–823.
+- Ball, R., North, C., & Bowman, D. A. (2007). Move to improve: Promoting physical navigation to increase user performance with large displays. *Proceedings of the SIGCHI Conference on Human Factors in Computing Systems (CHI '07)*, 191–200.
+- Cockburn, A., & McKenzie, B. (2002). Evaluating the effectiveness of spatial memory in 2D and 3D physical and virtual environments. *Proceedings of the SIGCHI Conference on Human Factors in Computing Systems (CHI '02)*, 203–210.
+- Elmqvist, N., Dragicevic, P., & Fekete, J.-D. (2008). Rolling the dice: Multidimensional visual exploration using scatterplot matrix navigation. *IEEE Transactions on Visualization and Computer Graphics*, 14(6), 1141–1148.
+- Elmqvist, N., & Tsigas, P. (2008). A taxonomy of 3D occlusion management for visualization. *IEEE Transactions on Visualization and Computer Graphics*, 14(5), 1095–1109.
+- Furnas, G. W., & Buja, A. (1994). Prosection views: Dimensional inference through sections and projections. *Journal of Computational and Graphical Statistics*, 3(4), 323–353.
+- Kraus, M., Weiler, N., Oelke, D., Kehrer, J., Keim, D. A., & Fuchs, J. (2020). The impact of immersion on cluster identification tasks. *IEEE Transactions on Visualization and Computer Graphics*, 26(1), 525–535.
+- Liu, J., Prouzeau, A., Ens, B., & Dwyer, T. (2020). Design and evaluation of interactive small multiples data visualisation in immersive spaces. *IEEE Conference on Virtual Reality and 3D User Interfaces (VR)*, 588–597.
+- Mackinlay, J. D., Robertson, G. G., & Card, S. K. (1991). The Perspective Wall: Detail and context smoothly integrated. *Proceedings of the SIGCHI Conference on Human Factors in Computing Systems (CHI '91)*, 173–179.
+- Plumlee, M. D., & Ware, C. (2006). Zooming versus multiple window interfaces: Cognitive costs of visual comparisons. *ACM Transactions on Computer-Human Interaction (TOCHI)*, 13(2), 179–209.
+- Sedlmair, M., Munzner, T., & Tory, M. (2013). Empirical guidance on scatterplot and dimension reduction technique choices. *IEEE Transactions on Visualization and Computer Graphics*, 19(12), 2634–2643.
+- St. John, M., Cowen, M. B., Smallman, H. S., & Oonk, H. M. (2001). The use of 2D and 3D displays for shape-understanding versus relative-position tasks. *Human Factors*, 43(1), 79–98.
+- Ware, C., & Franck, G. (1996). Evaluating stereo and motion cues for visualizing information nets in three dimensions. *ACM Transactions on Graphics (TOG)*, 15(2), 121–140.

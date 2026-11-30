@@ -35,9 +35,31 @@ export const PARAM_HINTS = {
 }
 
 const RAD = Math.PI / 180
-// the turn is sampled every STEP degrees for the curve
-const STEP = 3
+// Sample every 5° (periodic every 90° when beta === 0), cutting curve work >3× on mobile.
+const STEP = 5
+const HALF_ANGLES = Array.from({ length: 90 / STEP + 1 }, (_, i) => i * STEP)
 const ANGLES = Array.from({ length: 180 / STEP + 1 }, (_, i) => i * STEP)
+
+// Pre-render tiny crisp circle sprites per colour so 10,000 dots use fast GPU
+// drawImage stamps instead of 10,000 Canvas2D path tessellations per frame.
+function makeDotSprites(colors: string[], r: number, dpr: number): { imgs: HTMLCanvasElement[]; size: number } {
+  const pad = 1
+  const size = Math.ceil((r + pad) * 2)
+  const px = Math.max(4, Math.ceil(size * dpr))
+  const imgs = colors.map((col) => {
+    const cv = document.createElement('canvas')
+    cv.width = px
+    cv.height = px
+    const g = cv.getContext('2d')!
+    g.scale(px / size, px / size)
+    g.fillStyle = col
+    g.beginPath()
+    g.arc(size / 2, size / 2, r, 0, Math.PI * 2)
+    g.fill()
+    return cv
+  })
+  return { imgs, size }
+}
 
 // a round number a little above v, for the top of the axis
 function niceTop(v: number) {
@@ -61,27 +83,35 @@ export default function Tesseract(props: FigureProps) {
   const kit = useMemo(() => ({ tess: new Tess(n), meter: new TessMeter(n), ball: ballMask(n) }), [n])
   const inBall = useMemo(() => kit.ball.reduce((a, b) => a + b, 0), [kit])
   const meas = useRef({ key: '', at: 0 })
+  const spriteCache = useRef<{ key: string; imgs: HTMLCanvasElement[]; size: number } | null>(null)
   const stillA = userA ?? (reduced ? 30 : null)
 
   // Cells showing at every angle of the turn, for this size, mark and 3D
-  // view. Measured a few angles at a time so the page stays responsive.
+  // view. Measured a few angles at a time so the page stays responsive; when
+  // beta === 0 the turn repeats every 90°, so we measure half as many angles.
   const [curve, setCurve] = useState<number[]>([])
   useEffect(() => {
     let cancelled = false
     let timer = 0
-    const out: number[] = []
+    const sampleAngles = beta === 0 ? HALF_ANGLES : ANGLES
+    const raw: number[] = []
     const meter = new TessMeter(n)
     const run = () => {
       if (cancelled) return
-      const until = performance.now() + 12
-      while (out.length < ANGLES.length && performance.now() < until) {
-        const c = meter.measure(fill, ANGLES[out.length] * RAD, beta * RAD, view[0], view[1])
+      const until = performance.now() + 9
+      while (raw.length < sampleAngles.length && performance.now() < until) {
+        const c = meter.measure(fill, sampleAngles[raw.length] * RAD, beta * RAD, view[0], view[1])
         let v = 0
         for (let i = 0; i < c.length; i++) if (c[i] >= MIN_PX) v++
-        out.push(v)
+        raw.push(v)
       }
-      setCurve(out.slice())
-      if (out.length < ANGLES.length) timer = window.setTimeout(run, 16)
+      if (beta === 0 && raw.length === HALF_ANGLES.length) {
+        // 90°..180° repeats 0°..90° identically
+        setCurve([...raw, ...raw.slice(1)])
+      } else {
+        setCurve(raw.slice())
+      }
+      if (raw.length < sampleAngles.length) timer = window.setTimeout(run, 20)
     }
     setCurve([])
     timer = window.setTimeout(run, 260)
@@ -151,18 +181,29 @@ export default function Tesseract(props: FigureProps) {
         }
     ctx.stroke()
 
-    const ramp = Array.from({ length: n }, (_, l) => css(mix(theme.w0, theme.w1, n > 1 ? l / (n - 1) : 0)))
-    const hot = css(theme.front)
     const order = t.sort()
     const r = Math.max(0.8, (fill * s) / 2)
     const n3 = n * n * n
-    const TAU = Math.PI * 2
+    const rKey = Math.round(r * 4) / 4
+    const sKey = `${theme.dark ? 1 : 0}|${n}|${rKey}`
+    let sp = spriteCache.current
+    if (!sp || sp.key !== sKey) {
+      const colors = Array.from({ length: n }, (_, l) => css(mix(theme.w0, theme.w1, n > 1 ? l / (n - 1) : 0)))
+      colors.push(css(theme.front))
+      const dpr = Math.min(2, window.devicePixelRatio || 1)
+      sp = { key: sKey, ...makeDotSprites(colors, rKey, dpr) }
+      spriteCache.current = sp
+    }
+    const imgs = sp.imgs
+    const sz = sp.size
+    const half = sz / 2
+    const tx = t.x
+    const ty = t.y
+    const ball = kit.ball
     for (let o = 0; o < order.length; o++) {
       const i = order[o]
-      ctx.fillStyle = kit.ball[i] ? hot : ramp[Math.floor(i / n3)]
-      ctx.beginPath()
-      ctx.arc(t.x[i], t.y[i], r, 0, TAU)
-      ctx.fill()
+      const img = ball[i] ? imgs[n] : imgs[(i / n3) | 0]
+      ctx.drawImage(img, tx[i] - half, ty[i] - half, sz, sz)
     }
 
     const key = `${n}|${alphaDeg.toFixed(2)}|${beta}|${view[0].toFixed(3)}|${view[1].toFixed(3)}|${fill}`

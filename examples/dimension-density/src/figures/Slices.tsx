@@ -13,24 +13,61 @@ export default function Slices(props: { n: number; level: Uint8Array; version: s
     const size = (w - gap * (cols - 1)) / cols
     const cell = size / n
     const tones = layerTones(theme, n)
+    const off = css(theme.unseen)
+    const cellW = Math.max(1, cell - 1)
     ctx.font = '13px "Source Sans 3", system-ui, sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'alphabetic'
+    // Pass 1: labels and unseen cells (one fillStyle for all 10 layers).
+    ctx.fillStyle = css(theme.text2)
     for (let t = 0; t < n; t++) {
-      const k = n - 1 - t // layer t = 0 is the one that faces us at the start
       const x0 = (t % cols) * (size + gap)
       const y0 = Math.floor(t / cols) * (size + gap + top) + top
-      ctx.fillStyle = css(theme.text2)
       ctx.fillText(String(t + 1), x0 + size / 2, y0 - 5)
-      const full = css(tones[t])
-      const faint = css(mix(theme.unseen, tones[t], 0.42))
-      const off = css(theme.unseen)
-      for (let j = 0; j < n; j++)
+    }
+    ctx.fillStyle = off
+    for (let t = 0; t < n; t++) {
+      const k = n - 1 - t
+      const x0 = (t % cols) * (size + gap)
+      const y0 = Math.floor(t / cols) * (size + gap + top) + top
+      const base = n * n * k
+      for (let j = 0; j < n; j++) {
+        const row = base + n * j
+        const py = y0 + (n - 1 - j) * cell + 0.5
         for (let i = 0; i < n; i++) {
-          const lv = level[i + n * (j + n * k)]
-          ctx.fillStyle = lv >= 2 ? full : lv === 1 ? faint : off
-          ctx.fillRect(x0 + i * cell + 0.5, y0 + (n - 1 - j) * cell + 0.5, cell - 1, cell - 1)
+          if (level[row + i] === 0) ctx.fillRect(x0 + i * cell + 0.5, py, cellW, cellW)
         }
+      }
+    }
+    // Pass 2: faint and full cells, grouped by colour per layer.
+    for (let t = 0; t < n; t++) {
+      const k = n - 1 - t
+      const x0 = (t % cols) * (size + gap)
+      const y0 = Math.floor(t / cols) * (size + gap + top) + top
+      const base = n * n * k
+      let hasFaint = false
+      let hasFull = false
+      for (let m = 0; m < n * n; m++) {
+        const lv = level[base + m]
+        if (lv === 1) hasFaint = true
+        else if (lv >= 2) hasFull = true
+      }
+      if (hasFaint) {
+        ctx.fillStyle = css(mix(theme.unseen, tones[t], 0.42))
+        for (let j = 0; j < n; j++) {
+          const row = base + n * j
+          const py = y0 + (n - 1 - j) * cell + 0.5
+          for (let i = 0; i < n; i++) if (level[row + i] === 1) ctx.fillRect(x0 + i * cell + 0.5, py, cellW, cellW)
+        }
+      }
+      if (hasFull) {
+        ctx.fillStyle = css(tones[t])
+        for (let j = 0; j < n; j++) {
+          const row = base + n * j
+          const py = y0 + (n - 1 - j) * cell + 0.5
+          for (let i = 0; i < n; i++) if (level[row + i] >= 2) ctx.fillRect(x0 + i * cell + 0.5, py, cellW, cellW)
+        }
+      }
     }
   }
   return (

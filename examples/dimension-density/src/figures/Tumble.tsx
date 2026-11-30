@@ -65,7 +65,8 @@ export default function Tumble(props: FigureProps) {
     const pal = palette(theme, layerTones(theme, N))
     kit.sc.reset()
     cubelets(kit.sc, [N, N, N], fill, { R: rotYP(yaw, pitch), cam: ORTHO, s: side / N, cx: w / 2, cy: h / 2 })
-    paintScene(ctx, kit.sc, pal, (id) => N - 1 - Math.floor(id / (N * N)), fill > 0.5 ? css(theme.figBg, 0.5) : null)
+    const edge = fill > 0.5 && (side / N) * fill >= 11 ? css(theme.figBg, 0.5) : null
+    paintScene(ctx, kit.sc, pal, (id) => N - 1 - Math.floor(id / (N * N)), edge)
 
     if (dueToMeasure(meas.current, `${key}|${u.toFixed(4)}`, f.animating, 90)) {
       const counts = kit.meter.measure(fill, yaw, pitch)

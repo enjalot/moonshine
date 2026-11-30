@@ -2,11 +2,15 @@ import type { ComponentType } from 'react'
 import GridAndCube, { DEFAULTS as gridAndCubeDefaults, PARAM_HINTS as gridAndCubeHints } from './GridAndCube'
 import MarkSize, { DEFAULTS as markSizeDefaults, PARAM_HINTS as markSizeHints } from './MarkSize'
 import Tumble, { DEFAULTS as tumbleDefaults, PARAM_HINTS as tumbleHints } from './Tumble'
+import Wiggle, { DEFAULTS as wiggleDefaults, PARAM_HINTS as wiggleHints } from './Wiggle'
+import Cutaway, { DEFAULTS as cutawayDefaults, PARAM_HINTS as cutawayHints } from './Cutaway'
 import Room, { DEFAULTS as roomDefaults, PARAM_HINTS as roomHints } from './Room'
 import Fly, { DEFAULTS as flyDefaults, PARAM_HINTS as flyHints } from './Fly'
 import Scaling, { DEFAULTS as scalingDefaults } from './Scaling'
 import Tesseract, { DEFAULTS as tesseractDefaults, PARAM_HINTS as tesseractHints } from './Tesseract'
 import FindCell, { DEFAULTS as findCellDefaults, PARAM_HINTS as findCellHints } from './FindCell'
+import CompareCells, { DEFAULTS as compareCellsDefaults, PARAM_HINTS as compareCellsHints } from './CompareCells'
+import ShapeVsPosition, { DEFAULTS as shapeVsPositionDefaults, PARAM_HINTS as shapeVsPositionHints } from './ShapeVsPosition'
 import MeasureRule from './MeasureRule'
 import Patch from './Patch'
 import FourthAxis, { DEFAULTS as fourthAxisDefaults, PARAM_HINTS as fourthAxisHints } from './FourthAxis'
@@ -66,11 +70,15 @@ export const figures: Record<string, FigureEntry> = {
   'measure-rule': { component: MeasureRule, height: 240 },
   'mark-size': { component: MarkSize, height: 480, defaults: markSizeDefaults, paramHints: markSizeHints },
   tumble: { component: Tumble, height: 480, defaults: tumbleDefaults, paramHints: tumbleHints },
+  wiggle: { component: Wiggle, height: 480, defaults: wiggleDefaults, paramHints: wiggleHints },
+  cutaway: { component: Cutaway, height: 480, defaults: cutawayDefaults, paramHints: cutawayHints },
   room: { component: Room, height: 560, defaults: roomDefaults, paramHints: roomHints },
   fly: { component: Fly, height: 480, defaults: flyDefaults, paramHints: flyHints },
   scaling: { component: Scaling, height: 520, defaults: scalingDefaults },
   tesseract: { component: Tesseract, height: 640, defaults: tesseractDefaults, paramHints: tesseractHints },
   'find-cell': { component: FindCell, height: 640, defaults: findCellDefaults, paramHints: findCellHints },
+  'compare-cells': { component: CompareCells, height: 560, defaults: compareCellsDefaults, paramHints: compareCellsHints },
+  'shape-vs-position': { component: ShapeVsPosition, height: 620, defaults: shapeVsPositionDefaults, paramHints: shapeVsPositionHints },
   'fourth-axis': { component: FourthAxis, height: 600, defaults: fourthAxisDefaults, paramHints: fourthAxisHints },
 }
 
