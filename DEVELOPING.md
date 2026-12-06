@@ -208,6 +208,7 @@ plugins/moonshine/
   adapters/             per-harness feedback adapters (antigravity/, claude-code/)
   template/             the runnable still project (see below)
   scripts/              suggest.mjs (leave in-page suggestions),
+                        thumbnail.mjs (an article's thumbnail from its hero figure),
                         upgrade-still.mjs (bring a project up to the template)
 .agents/plugins.json    Antigravity workspace plugin discovery for this repo
 docs/                   published example articles (GitHub Pages)

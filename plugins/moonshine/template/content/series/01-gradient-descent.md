@@ -5,6 +5,7 @@ series: optimization
 order: 1
 tags:
   - gradient descent
+thumbnail: media/thumbs/series-01-gradient-descent.svg
 ---
 
 Gradient descent is the simplest optimizer. At every point on the loss
