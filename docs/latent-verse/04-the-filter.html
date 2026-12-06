@@ -162,7 +162,14 @@ code { font-family: var(--mono-font); font-size: 0.9em; background: var(--code-b
 <body>
 <div class="article">
   <header>
-    <p class="kicker"><a href="index.html">Latent Verse</a> / Part 4: the filter</p>
+    <nav data-series-nav aria-label="Series" style="display: flex; align-items: center; gap: 0.75rem; margin: 0 0 1.5rem; font-family: var(--heading-font); font-size: 0.875rem; color: var(--text-2);">
+      <a href="index.html" style="font-weight: 600; color: var(--text); text-decoration: none;">Latent Verse</a>
+      <span>Part 4 of 5: the filter</span>
+      <span style="margin-left: auto; display: flex; gap: 0.25rem;">
+        <a href="03-finding-structure.html" title="Previous: Clustering and labeling a map" aria-label="Previous: Clustering and labeling a map" style="display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 1px solid var(--border); border-radius: 4px; color: var(--text-2); text-decoration: none;">&larr;</a>
+        <a href="05-the-atlas.html" title="Next: A basemap: one fixed map for every dataset" aria-label="Next: A basemap: one fixed map for every dataset" style="display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 1px solid var(--border); border-radius: 4px; color: var(--text-2); text-decoration: none;">&rarr;</a>
+      </span>
+    </nav>
     <h1>Decomposing embeddings with a sparse autoencoder</h1>
     <p class="subtitle">
       A sparse autoencoder breaks an embedding into a few labeled features. It works on any text the model can embed, including text from other datasets.

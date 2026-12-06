@@ -132,7 +132,14 @@ footer a.next { color: var(--accent); }
 <div class="article">
 
 <header>
-  <div class="series-tag">Part 4 of 10 · Preserves who is near whom</div>
+  <nav data-series-nav aria-label="Series" style="display: flex; align-items: center; gap: 0.75rem; margin: 0 0 1.5rem; font-family: var(--heading-font); font-size: 0.875rem; color: var(--text-2);">
+    <a href="index.html" style="font-weight: 600; color: var(--text); text-decoration: none;">What Dimensionality Reduction Preserves</a>
+    <span>Part 4 of 10</span>
+    <span style="margin-left: auto; display: flex; gap: 0.25rem;">
+      <a href="03-global-distances.html" title="Previous: Preserving Global Distances" aria-label="Previous: Preserving Global Distances" style="display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 1px solid var(--border); border-radius: 4px; color: var(--text-2); text-decoration: none;">&larr;</a>
+      <a href="05-topology.html" title="Next: Preserving Topology" aria-label="Next: Preserving Topology" style="display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 1px solid var(--border); border-radius: 4px; color: var(--text-2); text-decoration: none;">&rarr;</a>
+    </span>
+  </nav>
   <h1>Preserving Local Neighborhoods</h1>
   <p class="subtitle">
     t-SNE, UMAP, and their relatives give up on preserving distances and preserve neighbor lists instead. That trade produces the cluster plots these methods are known for, and it limits what can be read from them.

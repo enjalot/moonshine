@@ -7,6 +7,9 @@ export type ArticleData = {
   series?: string
   order?: number
   tags?: string[]
+  // A small still of the article's main figure, shown on its series index
+  // card: a path under public/ (`media/thumbs/<slug>.png`) or a URL.
+  thumbnail?: string
   body: string
   slug: string
   // Content-relative source path, always emitted by Velite's transform.

@@ -145,7 +145,13 @@ footer a.next { color: var(--accent); }
 <div class="article">
 
 <header>
-  <div class="series-tag">Part 1 of 10 · What Dimensionality Reduction Preserves</div>
+  <nav data-series-nav aria-label="Series" style="display: flex; align-items: center; gap: 0.75rem; margin: 0 0 1.5rem; font-family: var(--heading-font); font-size: 0.875rem; color: var(--text-2);">
+    <a href="index.html" style="font-weight: 600; color: var(--text); text-decoration: none;">What Dimensionality Reduction Preserves</a>
+    <span>Part 1 of 10</span>
+    <span style="margin-left: auto; display: flex; gap: 0.25rem;">
+      <a href="02-linear.html" title="Next: The Linear Family" aria-label="Next: The Linear Family" style="display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 1px solid var(--border); border-radius: 4px; color: var(--text-2); text-decoration: none;">&rarr;</a>
+    </span>
+  </nav>
   <h1>The Geometry of High-Dimensional Data</h1>
   <p class="subtitle">
     Before comparing methods, we need to agree on what they are trying to preserve. This article builds intuition for high-dimensional space and for the different kinds of structure a dimensionality reduction method might care about.
