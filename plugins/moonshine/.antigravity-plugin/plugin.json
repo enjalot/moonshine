@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "moonshine",
   "displayName": "Moonshine",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "logo": "assets/logo.svg",
   "description": "Distill complex technical concepts into interactive, Distill-style articles with pristine markdown, React figures, author-arranged diagrams, and bidirectional agent feedback.",
   "suggestedPrompts": [

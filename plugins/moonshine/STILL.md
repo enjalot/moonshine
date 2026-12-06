@@ -1036,7 +1036,8 @@ agree.
 
   It opens each article that has no `thumbnail:` yet, takes the first
   figure on the page without its title, caption or dev chrome, crops it to
-  4:3, writes `public/media/thumbs/<slug>.png` (480px wide) and sets the
+  4:3 (a wide, short figure is padded above and below instead, so a
+  diagram keeps both ends), writes `public/media/thumbs/<slug>.png` (480px wide) and sets the
   frontmatter. `--article <slug> --figure <id>` picks a different figure,
   `--force` retakes them all, `--wait <ms>` gives a simulation time to
   reach a frame worth showing. It needs `playwright-core` (set

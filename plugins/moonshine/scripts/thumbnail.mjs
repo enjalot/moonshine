@@ -140,6 +140,15 @@ async function locate(page) {
     }, STILL_BODY)
     if (picked) el = page.locator('[data-mn-thumb-body]').first()
   }
+  // A wide, short figure (most diagrams) would lose both ends to a 4:3
+  // crop: pad it above and below instead, so the whole width is kept.
+  await el.evaluate((n, aspect) => {
+    const r = n.getBoundingClientRect()
+    if (r.width / r.height <= aspect * 1.2) return
+    const pad = (r.width / aspect - r.height) / 2
+    n.style.boxSizing = 'content-box'
+    n.style.paddingTop = n.style.paddingBottom = `${pad}px`
+  }, ASPECT)
   await el.scrollIntoViewIfNeeded()
   const box = await el.boundingBox()
   if (!box || box.width < 40 || box.height < 30) return null
