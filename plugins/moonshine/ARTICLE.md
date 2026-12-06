@@ -28,6 +28,7 @@ For article series:
   index.html          # Series index with intro prose and article cards
   01-first-concept.html
   02-second-concept.html
+  thumbs/             # One thumbnail per chapter (see "Thumbnails")
   data/               # Shared datasets
 ```
 
@@ -285,7 +286,20 @@ The index should have a small visual element in the header (sparkline, small cha
 </div>
 ```
 
-**Footer navigation:** Individual articles in a series include a back-link to the series index in the footer, alongside attribution and data credits. The footer is where the reader lands after finishing, so it's the natural place for "back to index" or "next article" links.
+**Header navigation:** Every chapter carries one quiet line above its `h1`: the series title (a link to the index), which part this is, and arrows to the chapters either side. A reader who lands on chapter 3 from a link should not have to scroll to the bottom to find chapter 4 or the index. Keep it identical in every chapter apart from the part number and the two links, and leave out the arrow that has nowhere to go.
+
+```html
+<nav aria-label="Series" style="display: flex; align-items: center; gap: 0.75rem; margin: 0 0 1.5rem; font-family: var(--heading-font); font-size: 0.875rem; color: var(--text-2);">
+  <a href="index.html" style="font-weight: 600; color: var(--text); text-decoration: none;">Series Title</a>
+  <span>Part 2 of 5</span>
+  <span style="margin-left: auto; display: flex; gap: 0.25rem;">
+    <a href="01-first-concept.html" title="Previous: First Concept" aria-label="Previous: First Concept" style="display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 1px solid var(--border); border-radius: 4px; color: var(--text-2); text-decoration: none;">&larr;</a>
+    <a href="03-third-concept.html" title="Next: Third Concept" aria-label="Next: Third Concept" style="display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 1px solid var(--border); border-radius: 4px; color: var(--text-2); text-decoration: none;">&rarr;</a>
+  </span>
+</nav>
+```
+
+**Footer navigation:** Individual articles in a series also include a back-link to the series index in the footer, alongside attribution and data credits. The footer is where the reader lands after finishing, so it's the natural place for "back to index" or "next article" links.
 
 ```html
 <footer style="margin-top: 4rem; padding-top: 2rem; border-top: 1px solid var(--border); font-family: var(--heading-font); font-size: 0.85rem; color: var(--text-2);">
@@ -293,6 +307,17 @@ The index should have a small visual element in the header (sparkline, small cha
   <p>Data from ... Built with <a href="https://github.com/enjalot/moonshine" style="color: var(--text-2);">moonshine</a>.</p>
 </footer>
 ```
+
+## Thumbnails
+
+Every article gets a thumbnail derived from its hero figure, a series chapter or not. In a series it is the picture on the chapter's index card (above); for a single article it is what a landing page card or a link preview shows, so save it as `thumb.png` beside `index.html` and name it in the head: `<meta property="og:image" content="thumb.png">`.
+
+Two ways to make one:
+
+- **A screenshot of the hero figure.** `node <skill>/scripts/thumbnail.mjs --page ./index.html --out thumb.png` (for a chapter: `--page ./02-second-concept.html --out thumbs/02-second-concept.png`). It captures the first figure on the page cropped to 4:3 at 480px wide; `--selector '#fig-hero'` picks another element, `--wait <ms>` lets an animation reach a frame worth showing. It needs `playwright-core` and a Chromium.
+- **A stylized drawing of it.** Where the figure is too dense to survive at card size (thousands of points, thin lines, labels that carry the meaning), draw a 4:3 SVG instead from the same data or shape: a handful of thick marks in the article's colours, no text. The index card rule holds: real data in miniature, not a decorative stand-in, and static.
+
+An index card shows it with `<img src="thumbs/02-second-concept.png" alt="" loading="lazy" width="120" height="90">` to the left of the card's text.
 
 **One stylesheet and one set of helpers for the whole series.** Each file is self-contained, so the shared `<style>` block and the scaffold helpers are copied into every chapter, and copies drift: shipped series ended up with opposite colour conventions between chapters and seven variants of the same CSS. Keep the shared blocks byte-identical (generate the files from one template with a small script kept beside the project, or diff the shared blocks across files before delivering), and keep conventions the same across chapters: one colour per variable, one meaning for each ramp, the same footer wording.
 

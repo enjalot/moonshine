@@ -5,6 +5,7 @@ tags:
   - moonshine
   - authoring
   - interactive explanation
+thumbnail: media/thumbs/guide.png
 ---
 
 [Moonshine](https://github.com/enjalot/moonshine) is a skill for agents that helps turn a technical idea into an explorable article, combining prose and interactive figures in the style of [Distill](https://distill.pub). The first iteration of Moonshine focused on the `shine` command, which writes a single self-contained HTML file. That is quick to generate but hard to edit and strip of generic AI phrasing. This article introduces the `still` command, which scaffolds a React project where the prose lives in plain markdown, each figure is a component, and a harness combines them and adds direct editing features.

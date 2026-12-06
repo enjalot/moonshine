@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import MoonshineFooter from './MoonshineFooter'
+import { thumbnailUrl } from '../lib/series'
 import type { ArticleData } from '../lib/types'
 
 type Props = {
@@ -47,17 +48,18 @@ export default function SeriesIndex({ articles }: Props) {
 
       <div className="card-list">
         {cards.map((a) => (
-          <Link key={a.slug} to={`/${a.slug}`} className="card">
-            {typeof a.order === 'number' && (
-              <div className="card-number">
-                {String(a.order).padStart(2, '0')}
-              </div>
-            )}
-            <div className="card-title">{a.title}</div>
-            {a.description && <p className="card-desc">{a.description}</p>}
-            {a.tags && a.tags.length > 0 && (
-              <div className="card-tags">{a.tags.join(' · ')}</div>
-            )}
+          <Link key={a.slug} to={`/${a.slug}`} className={a.thumbnail ? 'card card-with-thumb' : 'card'}>
+            {/* A small still of the article's main figure (frontmatter
+                `thumbnail:`; see scripts/thumbnail.mjs in the moonshine skill). */}
+            {a.thumbnail && <img className="card-thumb" src={thumbnailUrl(a.thumbnail)} alt="" loading="lazy" />}
+            <div className="card-text">
+              {typeof a.order === 'number' && (
+                <div className="card-number">{String(a.order).padStart(2, '0')}</div>
+              )}
+              <div className="card-title">{a.title}</div>
+              {a.description && <p className="card-desc">{a.description}</p>}
+              {a.tags && a.tags.length > 0 && <div className="card-tags">{a.tags.join(' · ')}</div>}
+            </div>
           </Link>
         ))}
       </div>

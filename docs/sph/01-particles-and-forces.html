@@ -115,6 +115,13 @@ svg [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset:
 <body>
 <div class="article">
   <header>
+    <nav data-series-nav aria-label="Series" style="display: flex; align-items: center; gap: 0.75rem; margin: 0 0 1.5rem; font-family: var(--heading-font); font-size: 0.875rem; color: var(--text-2);">
+      <a href="index.html" style="font-weight: 600; color: var(--text); text-decoration: none;">Smoothed Particle Hydrodynamics</a>
+      <span>Part 1 of 4</span>
+      <span style="margin-left: auto; display: flex; gap: 0.25rem;">
+        <a href="02-gpu.html" title="Next: Moving to the GPU" aria-label="Next: Moving to the GPU" style="display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 1px solid var(--border); border-radius: 4px; color: var(--text-2); text-decoration: none;">&rarr;</a>
+      </span>
+    </nav>
     <h1>Particles, Neighborhoods, and Forces</h1>
     <p style="font-family: var(--heading-font); font-size: 1.15rem; color: var(--text-2);">
       How a fluid can emerge from particles that only know about their neighbors.

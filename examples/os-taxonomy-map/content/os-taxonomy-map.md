@@ -5,6 +5,7 @@ tags:
   - education
   - embeddings
   - visualization
+thumbnail: media/thumbs/os-taxonomy-map.png
 ---
 
 Marble published [an open dataset](https://github.com/withmarbleapp/os-taxonomy) of what children

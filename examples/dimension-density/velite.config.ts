@@ -130,6 +130,7 @@ export default defineConfig({
           series: s.string().optional(),
           order: s.number().optional(),
           tags: s.array(s.string()).optional(),
+          thumbnail: s.string().optional(),
           body: s.raw(),
         })
         .transform((data, ctx) => {

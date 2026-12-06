@@ -132,7 +132,14 @@ code { font-family: var(--mono-font); font-size: 0.9em; background: var(--code-b
 <body>
 <div class="article">
   <header>
-    <p class="kicker"><a href="index.html">Latent Verse</a> / Part 3: finding structure</p>
+    <nav data-series-nav aria-label="Series" style="display: flex; align-items: center; gap: 0.75rem; margin: 0 0 1.5rem; font-family: var(--heading-font); font-size: 0.875rem; color: var(--text-2);">
+      <a href="index.html" style="font-weight: 600; color: var(--text); text-decoration: none;">Latent Verse</a>
+      <span>Part 3 of 5: finding structure</span>
+      <span style="margin-left: auto; display: flex; gap: 0.25rem;">
+        <a href="02-the-projector.html" title="Previous: Projecting embeddings to 2D with UMAP" aria-label="Previous: Projecting embeddings to 2D with UMAP" style="display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 1px solid var(--border); border-radius: 4px; color: var(--text-2); text-decoration: none;">&larr;</a>
+        <a href="04-the-filter.html" title="Next: Decomposing embeddings with a sparse autoencoder" aria-label="Next: Decomposing embeddings with a sparse autoencoder" style="display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 1px solid var(--border); border-radius: 4px; color: var(--text-2); text-decoration: none;">&rarr;</a>
+      </span>
+    </nav>
     <h1>Clustering and labeling a map</h1>
     <p class="subtitle">
       Clustering algorithms find groups in the data and labels give those groups names. Both depend on choices we make.

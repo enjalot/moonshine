@@ -16,6 +16,7 @@ import InlineViz from './InlineViz'
 import EditableBlock from './EditableBlock'
 import EditableField from './EditableField'
 import SuggestionInline from './SuggestionInline'
+import SeriesNav from './SeriesNav'
 import EditChrome from './EditChrome'
 import BlockReorderLayer, { reorderInFlight } from './BlockReorderLayer'
 import InsertLayer from './InsertLayer'
@@ -23,6 +24,7 @@ import MoonshineFooter from './MoonshineFooter'
 import { EDIT_ENABLED, EditProvider, fnv1a } from '../lib/EditContext'
 import { FeedbackProvider, useFeedback } from '../lib/FeedbackContext'
 import { topLevelBlocks } from '../lib/blocks'
+import { seriesPlace } from '../lib/series'
 import { animateVerticalReorder } from '../lib/reorderTransition'
 import type { ArticleData } from '../lib/types'
 
@@ -185,23 +187,19 @@ export default function Article({ article, all }: Props) {
     return () => window.removeEventListener('keydown', onKey)
   }, [clearPinned])
 
-  // Sibling navigation: if this article is part of a series, surface
-  // prev/next links in the footer. Computed from the typed Velite index,
-  // so renames or reorders propagate automatically.
-  const siblings = article.series
-    ? all
-        .filter((a) => a.series === article.series)
-        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-    : []
-  const idx = siblings.findIndex((a) => a.slug === article.slug)
-  const prev = idx > 0 ? siblings[idx - 1] : null
-  const next = idx >= 0 && idx < siblings.length - 1 ? siblings[idx + 1] : null
+  // Series navigation (the line above the title and the footer links),
+  // computed from the typed Velite index, so renames or reorders propagate
+  // automatically.
+  const place = seriesPlace(article, all)
+  const prev = place?.prev ?? null
+  const next = place?.next ?? null
 
   return (
     <EditProvider body={article.body} path={article.path}>
       <FeedbackProvider>
       <article className="article" ref={articleRef}>
         <header>
+          {place && <SeriesNav place={place} />}
           <EditableField as="h1" fieldKey="title" value={article.title} />
           {article.description && (
             <EditableField
@@ -215,11 +213,11 @@ export default function Article({ article, all }: Props) {
 
         <ArticleBody body={article.body} path={article.path} />
 
-        {(prev || next || article.series) && (
+        {(prev || next || place) && (
           <footer className="article-footer">
-            {article.series && (
+            {place && (
               <p>
-                Part of <Link to="/">this series</Link>.
+                Part of <Link to="/">{place.title}</Link>.
               </p>
             )}
             <p>

@@ -85,7 +85,7 @@ content/                  ← writers edit only here
 
 src/
   components/             ← article rendering + the dev-only edit chrome
-    Article.tsx, SeriesIndex.tsx, Figure.tsx, Term.tsx, InlineViz.tsx,
+    Article.tsx, SeriesIndex.tsx, SeriesNav.tsx, Figure.tsx, Term.tsx, InlineViz.tsx,
     LazyIsland.tsx, FigureKnobs.tsx, EditableBlock.tsx, EditableField.tsx,
     SourceEditor.tsx, EditChrome.tsx, BlockReorderLayer.tsx, InsertLayer.tsx,
     AuthorshipHUD.tsx, CommentBox.tsx, SuggestionInline.tsx, SuggestionCards.tsx,
@@ -171,6 +171,16 @@ Both modes are wired; what's in `content/` decides. More than one
 article → the root URL renders a cards index; exactly one → that
 article directly. Delete `content/series/` for single-article mode, or
 `content/example.md` for series mode.
+
+In a series, each article shows a line above its title with the series
+name (back to the index), "Part 2 of 5" (a menu of every part) and arrows
+to the parts either side, all derived from `series:` and `order:`.
+
+`thumbnail:` in an article's frontmatter (a file under `public/`, e.g.
+`media/thumbs/02-momentum.png`) puts a still of its main figure on its
+index card. The moonshine skill's `scripts/thumbnail.mjs` takes one from
+the article's first figure; the two demo articles show a drawn one and a
+screenshot.
 
 ## Build and publish
 

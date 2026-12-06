@@ -124,7 +124,7 @@ The version lives in five files — keep them in lockstep:
 Bump all five in the release commit, validate with `agy plugin validate plugins/moonshine`, then tag it:
 
 ```bash
-git tag v0.14.0 && git push origin v0.14.0
+git tag v0.15.0 && git push origin v0.15.0
 ```
 
 Marketplace installs pull from `main`, so the tag is for traceability, not
@@ -208,6 +208,7 @@ plugins/moonshine/
   adapters/             per-harness feedback adapters (antigravity/, claude-code/)
   template/             the runnable still project (see below)
   scripts/              suggest.mjs (leave in-page suggestions),
+                        thumbnail.mjs (an article's thumbnail from its hero figure),
                         upgrade-still.mjs (bring a project up to the template)
 .agents/plugins.json    Antigravity workspace plugin discovery for this repo
 docs/                   published example articles (GitHub Pages)

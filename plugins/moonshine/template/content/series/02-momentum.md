@@ -5,6 +5,7 @@ series: optimization
 order: 2
 tags:
   - momentum
+thumbnail: media/thumbs/series-02-momentum.png
 ---
 
 Momentum is gradient descent plus inertia. Each update carries forward

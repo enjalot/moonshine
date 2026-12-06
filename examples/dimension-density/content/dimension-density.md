@@ -4,6 +4,7 @@ description: A 10 × 10 × 10 cube of cells projects into about the same area as
 tags:
   - visualization
   - dimensionality
+thumbnail: media/thumbs/dimension-density.png
 ---
 
 A 10 × 10 grid drawn on a screen shows 100 cells. Stack ten of those grids one behind another and we have a 10 × 10 × 10 cube with 1,000 cells. Seen face-on, the cube covers exactly the same pixels as the single grid, because the other 900 cells sit directly behind the front 100. Turn the cube and they come out from behind.

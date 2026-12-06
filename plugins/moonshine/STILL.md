@@ -171,7 +171,8 @@ template/
     store.ts                 ← Zustand: hover + pinned state
     components/
       Article.tsx            ← renders one article
-      SeriesIndex.tsx        ← renders the cards list
+      SeriesIndex.tsx        ← renders the cards list (with thumbnails)
+      SeriesNav.tsx          ← series line above an article's title
       Figure.tsx             ← container-directive handler + knob panel host
       FigureKnobs.tsx        ← dev-only parameter panel (DEFAULTS-driven)
       Term.tsx               ← text-directive handler
@@ -628,7 +629,14 @@ What this buys you:
 - **Series indexes.** The cards on the index page render off the
   typed `articles[]` array. Add a new article file, save it, the
   index updates. No manual list to keep in sync.
-- **Prev/next navigation.** Derived once from `order`.
+- **Series navigation.** Derived once from `order` (`src/lib/series.ts`).
+  An article in a series carries one line above its title: the series
+  name (back to the index), "Part 2 of 5" (a menu of every part) and
+  arrows to the parts either side. The footer repeats prev/next for the
+  reader who finished. Nothing to write: give each file `series:` and
+  `order:`.
+- **Thumbnails.** `thumbnail:` in an article's frontmatter puts a still
+  of its main figure on its index card (see "Thumbnails" below).
 - **Validation.** A typo in `series:` or a missing `title:` fails the
   build with a clear error, not a runtime undefined.
 - **Cross-references.** You can extend the schema to validate that
@@ -983,12 +991,17 @@ Once the outline is agreed:
    `FlowDiagram`, `TrainingSystem`, `DiagramGallery`, `StepSize.css`
    and `lib/lossSurface.ts`),
    their entries in `src/figures/registry.ts`, the demo's
-   `content/figures/flow-diagram.json`, and the README sections that
+   `content/figures/flow-diagram.json`, the demo thumbnails in
+   `public/media/thumbs/`, and the README sections that
    describe them. Keep the infrastructure they demonstrate: `drag/`,
    `diagram/`, `DiagramFigure.tsx`, `lib/params.ts`. `npm run build`
    afterwards confirms nothing still imports them.
 
-8. **Verify before delivering.** The checkpoint in `SKILL.md` Phase 4
+8. **Give each article a thumbnail** once its hero figure teaches (see
+   "Thumbnails" below). With the dev server running:
+   `node <skill>/scripts/thumbnail.mjs <project-root> --url <dev url>`.
+
+9. **Verify before delivering.** The checkpoint in `SKILL.md` Phase 4
    applies in full: console clean, 360px and 1100px, light and dark,
    the Honest Figures pass. Check the built output
    (`npm run build && npx vite preview`), not only the dev server,
@@ -996,6 +1009,53 @@ Once the outline is agreed:
    in a stylesheet beside the figure (`src/figures/<name>.css`,
    imported by the component), not appended to `src/styles/article.css`,
    which the template upgrade replaces.
+
+## Thumbnails
+
+Every article gets a thumbnail, derived from its hero figure. It is the
+picture on the article's card in a series index, and the natural image for
+the landing page card or a link preview when the article is published. Make
+it when the hero figure is done, and remake it if that figure changes
+enough that the card would misrepresent the article.
+
+It lives in `public/media/thumbs/` and the article names it in frontmatter:
+
+```yaml
+thumbnail: media/thumbs/02-momentum.png
+```
+
+Two ways to make one. Pick per article; a series reads best when its cards
+agree.
+
+- **A screenshot of the hero figure.** With the dev server (or
+  `vite preview`) running:
+
+  ```bash
+  node <skill>/scripts/thumbnail.mjs <project-root> --url http://127.0.0.1:5173/
+  ```
+
+  It opens each article that has no `thumbnail:` yet, takes the first
+  figure on the page without its title, caption or dev chrome, crops it to
+  4:3 (a wide, short figure is padded above and below instead, so a
+  diagram keeps both ends), writes `public/media/thumbs/<slug>.png` (480px wide) and sets the
+  frontmatter. `--article <slug> --figure <id>` picks a different figure,
+  `--force` retakes them all, `--wait <ms>` gives a simulation time to
+  reach a frame worth showing. It needs `playwright-core` (set
+  `PLAYWRIGHT_CORE` to an install if it isn't resolvable) and a Chromium
+  from `~/.cache/ms-playwright`.
+- **A stylized drawing of it.** A screenshot of a dense figure turns to
+  grey mush at card size: a field of 200 thin arrows, a scatter of 5,000
+  points, a diagram whose labels are the content. Draw those instead: an
+  SVG (4:3, e.g. `viewBox="0 0 480 360"`) saved beside the others and
+  named in `thumbnail:`. Derive it from the figure, with the same data or
+  the same shape, the article's colours, a handful of thick marks, no
+  text. A sine wave standing in for "embeddings" is decoration; ten of the
+  figure's real arrows drawn large is a thumbnail.
+
+Look at the index after making them. Each card should be recognizably its
+article at 132px wide, in light and dark (an SVG with a transparent
+background sits on the card's own; give a PNG a background that works on
+both).
 
 ## Publishing
 
