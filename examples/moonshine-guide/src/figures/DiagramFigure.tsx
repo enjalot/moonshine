@@ -298,15 +298,29 @@ async function restoreCodeSpec(saved: BakedDiagram & { path?: string }) {
 }
 
 // The widths this diagram gets as a column or a wide figure, for the
-// editor's preview of what readers will see.
-const WIDE_EXTRA = 64 // .figure-wide: 2rem a side
+// editor's preview of what readers will see. Computed from the live CSS
+// breakout (--breakout in article.css) rather than a fixed constant.
 function figureLayout(el: HTMLElement | null, fig: ReturnType<typeof useFigureEdit>) {
   const w = el?.clientWidth ?? 0
   if (!w) return undefined
   const wide = Boolean(fig?.wide)
+  let extra = 0
+  const figureEl = el?.closest('figure')
+  if (figureEl && typeof window !== 'undefined') {
+    if (wide) {
+      extra = Math.max(0, Math.round(-parseFloat(getComputedStyle(figureEl).marginLeft) * 2))
+    } else if (window.innerWidth > 640) {
+      const rootPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+      const article = figureEl.closest('.article') as HTMLElement | null
+      const acs = article ? getComputedStyle(article) : null
+      const colOuter = article && acs ? article.clientWidth - parseFloat(acs.paddingLeft) - parseFloat(acs.paddingRight) : figureEl.offsetWidth
+      const breakout = Math.min(10 * rootPx, Math.max(0, (window.innerWidth - colOuter) / 2 - 1.25 * rootPx))
+      extra = Math.round(breakout * 2)
+    }
+  }
   return {
     wide,
-    widths: { column: wide ? w - WIDE_EXTRA : w, wide: wide ? w : w + WIDE_EXTRA },
+    widths: { column: wide ? Math.max(240, w - extra) : w, wide: wide ? w : w + extra },
     setWide: fig?.setWide,
   }
 }

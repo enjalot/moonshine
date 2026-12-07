@@ -18,8 +18,9 @@ type Props = {
   children?: ReactNode
 }
 
-// Room for the reason beside the column, not just the buttons.
-const MARGIN_QUERY = '(min-width: 1160px)'
+// Room for the reason beside the column and past a wide figure's reach
+// (article.css --breakout, up to 10rem a side), not just the buttons.
+const MARGIN_QUERY = '(min-width: 1400px)'
 
 export default function SuggestionInline({ node, children }: Props) {
   const { suggestions } = useFeedback()
