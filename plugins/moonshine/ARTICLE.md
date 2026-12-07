@@ -82,7 +82,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-.article { max-width: var(--article-width); margin: 0 auto; padding: 2rem 1.25rem 6rem; }
+.article { max-width: var(--article-width); margin: 0 auto; padding: 2rem 1.25rem 6rem; --breakout: min(10rem, max(0px, (100vw - 100%) / 2 - 1.25rem)); }
 h1, h2, h3 { font-family: var(--heading-font); font-weight: 700; line-height: 1.2; }
 h1 { font-size: 2.5rem; margin: 0 0 0.5rem; }
 h2 { font-size: 1.5rem; margin: 3rem 0 1rem; }
@@ -91,7 +91,7 @@ p { margin: 0 0 1rem; }
 a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 
 .figure { margin: 2rem 0; padding: 1.5rem; background: var(--fig-bg); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
-.figure-wide { margin-left: -2rem; margin-right: -2rem; }
+.figure-wide { margin-left: calc(-1 * var(--breakout)); margin-right: calc(-1 * var(--breakout)); }
 .figure svg, .figure canvas { display: block; max-width: 100%; }
 .figure-caption { font-family: var(--heading-font); font-size: 0.85rem; color: var(--text-2); margin-top: 0.75rem; }
 .figure-label { font-weight: 600; color: var(--text); }
@@ -112,6 +112,7 @@ svg .axis line, svg .axis path { stroke: var(--border); }
 
 @media (max-width: 640px) {
   h1 { font-size: 1.75rem; }
+  .figure { padding: 1rem 0.75rem; }
   .figure-wide { margin-left: 0; margin-right: 0; }
 }
 
