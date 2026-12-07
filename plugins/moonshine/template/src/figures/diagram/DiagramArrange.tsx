@@ -1320,27 +1320,48 @@ function Arrange({ figureId, spec: specProp, baked, placement, authored, codeSpe
               {each(guides, (g) => g)}
             </g>
           )}
-          {!isTracking && frame && (
-            <g dragologyKey="frame">
-              <path className="mn-dg-dim" fillRule="evenodd" d={`M ${-1e5} ${-1e5} H ${1e5} V ${1e5} H ${-1e5} Z M ${frame.x} ${frame.y} V ${frame.y + frame.h} H ${frame.x + frame.w} V ${frame.y} Z`} />
-              <rect
-                className="mn-dg-frame"
-                data-on={flags(selected('frame', 'frame') && 'selected', frameStatus(s.pad) === 'crop' && 'crop')}
-                x={frame.x}
-                y={frame.y}
-                width={frame.w}
-                height={frame.h}
-              />
-              <text
-                className="mn-dg-frame-label"
-                data-on={flags(frameStatus(s.pad) === 'crop' && 'crop')}
-                transform={translate(frame.x, frame.y - 6 / k) + scale(1 / k)}
-                onClick={() => select({ kind: 'frame', id: 'frame' }, false)}
-              >
-                {frameText(s.pad, frame.w, layout && (variant === 'narrow' ? null : layout.widths[figWide ? 'wide' : 'column']))}
-              </text>
-            </g>
-          )}
+          {!isTracking && frame && (() => {
+            const avail = variant === 'narrow' ? PHONE_AVAIL : layout?.widths[figWide ? 'wide' : 'column']
+            const widthName = variant === 'narrow' ? 'phone' : figWide ? 'wide' : 'column'
+            const status = frameFitStatus(frame.w, avail)
+            const cx = frame.x + frame.w / 2
+            const guideTop = frame.y - 16 / k
+            const guideBot = frame.y + frame.h + 16 / k
+            return (
+              <g dragologyKey="frame">
+                <path className="mn-dg-dim" fillRule="evenodd" d={`M ${-1e5} ${-1e5} H ${1e5} V ${1e5} H ${-1e5} Z M ${frame.x} ${frame.y} V ${frame.y + frame.h} H ${frame.x + frame.w} V ${frame.y} Z`} />
+                {avail ? (
+                  <g className="mn-dg-width-guide" data-on={flags(status === 'overflow' && 'warn')}>
+                    <line x1={cx - avail / 2} x2={cx - avail / 2} y1={guideTop} y2={guideBot} />
+                    <line x1={cx + avail / 2} x2={cx + avail / 2} y1={guideTop} y2={guideBot} />
+                    <text
+                      className="mn-dg-width-guide-label"
+                      textAnchor="end"
+                      transform={translate(cx + avail / 2 - 4 / k, guideBot - 2 / k) + scale(1 / k)}
+                    >
+                      {widthName} {avail}px
+                    </text>
+                  </g>
+                ) : null}
+                <rect
+                  className="mn-dg-frame"
+                  data-on={flags(selected('frame', 'frame') && 'selected', frameStatus(s.pad) === 'crop' && 'crop', status === 'overflow' && 'warn')}
+                  x={frame.x}
+                  y={frame.y}
+                  width={frame.w}
+                  height={frame.h}
+                />
+                <text
+                  className="mn-dg-frame-label"
+                  data-on={flags(frameStatus(s.pad) === 'crop' && 'crop', status === 'overflow' && 'warn')}
+                  transform={translate(frame.x, frame.y - 6 / k) + scale(1 / k)}
+                  onClick={() => select({ kind: 'frame', id: 'frame' }, false)}
+                >
+                  {frameText(s.pad, frame.w, avail, widthName)}
+                </text>
+              </g>
+            )
+          })()}
           {frame &&
             frameGrips(uid, frame, handle, (sides) => {
               select({ kind: 'frame', id: 'frame' }, false)
@@ -1764,13 +1785,13 @@ function Arrange({ figureId, spec: specProp, baked, placement, authored, codeSpe
                 role="radio"
                 aria-checked={figWide === w}
                 className={figWide === w ? 'is-on' : undefined}
-                title={w ? 'Break out of the text column' : 'The width of the text column'}
+                title={w ? `Break out of the text column (${layout.widths.wide}px)` : `The width of the text column (${layout.widths.column}px)`}
                 onClick={() => {
                   if (figWide !== w) dirty.current = true
                   setFigWide(w)
                 }}
               >
-                {w ? 'Wide' : 'Column'}
+                {w ? `Wide (${layout.widths.wide}px)` : `Column (${layout.widths.column}px)`}
               </button>
             ))}
           </span>
@@ -2118,15 +2139,35 @@ function frameStatus(p: Pad): 'fit' | 'extra' | 'crop' {
   return samePad(p, DEFAULT_PAD) ? 'fit' : 'extra'
 }
 
+// The inner width a diagram gets on a 390px phone (.article + .figure padding).
+const PHONE_AVAIL = 324
+const MIN_ZOOM = 13 / 15
+
+function frameFitStatus(frameW: number, avail: number | null | undefined): 'fit' | 'shrink' | 'overflow' {
+  if (!avail || frameW <= avail) return 'fit'
+  return avail / frameW >= MIN_ZOOM ? 'shrink' : 'overflow'
+}
+
 // The frame's tab: what readers see, and what the figure's width does to
 // it (see DiagramFigure: shrink to the 13px label floor, then the narrow
 // arrangement, then sideways scroll).
-function frameText(p: Pad, frameW: number, avail: number | null | undefined): string {
+function frameText(p: Pad, frameW: number, avail: number | null | undefined, widthName: string): string {
   const st = frameStatus(p)
   let s = `Reader view${st === 'extra' ? ' · extra room' : st === 'crop' ? ' · cropping content' : ''}`
-  if (avail && frameW > avail) {
-    const zoom = avail / frameW
-    s += zoom * 15 >= 13 ? ` · shrinks to ${Math.round(zoom * 100)}% to fit` : ' · too wide to read: readers get the narrow layout'
+  const w = Math.round(frameW)
+  if (avail) {
+    if (frameW <= avail) {
+      s += ` · fits ${widthName} (${w} / ${avail}px)`
+    } else {
+      const zoom = avail / frameW
+      const maxW = Math.floor(avail / MIN_ZOOM)
+      s +=
+        zoom >= MIN_ZOOM
+          ? ` · shrinks to ${Math.round(zoom * 100)}% in ${widthName} (${w} / ${avail}px)`
+          : widthName === 'phone'
+            ? ` · scrolls on phone (${w} > ${maxW}px max)`
+            : ` · too wide for ${widthName} (${w} > ${maxW}px max): readers get narrow layout`
+    }
   }
   return s
 }

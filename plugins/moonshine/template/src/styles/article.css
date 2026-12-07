@@ -8,10 +8,10 @@
   margin: 0 auto;
   padding: 2rem 1.25rem 6rem;
   /* How far a wide figure or table reaches past the prose column on each
-     side: 2rem where the window has room, less on a narrow one (a small
-     tablet held upright), never past the window's edge. The percentage is
-     the column's width wherever this is used. */
-  --breakout: min(2rem, max(0px, (100vw - 100%) / 2 - 1rem));
+     side: up to 10rem (160px) where the window has room (~1020px total on
+     desktop), less on a narrower window, never past the window's edge. The
+     percentage is the column's width wherever this is used. */
+  --breakout: min(10rem, max(0px, (100vw - 100%) / 2 - 1.25rem));
 }
 
 .article h1,
@@ -109,7 +109,6 @@
 .mn-table-wide {
   margin-left: calc(-1 * var(--breakout));
   margin-right: calc(-1 * var(--breakout));
-  padding: 0 var(--breakout);
 }
 
 .article table {
@@ -547,6 +546,9 @@
 @media (max-width: 640px) {
   .article h1 {
     font-size: 1.75rem;
+  }
+  .figure {
+    padding: 1rem 0.75rem;
   }
   .figure-wide {
     margin-left: 0;
@@ -1866,6 +1868,32 @@
 .mn-dg-frame[data-on~='crop'] {
   stroke: var(--error);
 }
+.mn-dg-frame[data-on~='warn'] {
+  stroke: var(--dg-control);
+}
+.mn-dg-width-guide line {
+  stroke: var(--accent);
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.mn-dg-width-guide[data-on~='warn'] line {
+  stroke: var(--dg-control);
+  opacity: 0.75;
+}
+.mn-dg-width-guide-label {
+  font-family: var(--heading-font);
+  font-size: 12px;
+  fill: var(--accent);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.mn-dg-width-guide[data-on~='warn'] .mn-dg-width-guide-label {
+  fill: var(--dg-control);
+  opacity: 1;
+}
 .mn-dg-frame-edge {
   fill: transparent;
 }
@@ -1903,6 +1931,9 @@
 }
 .mn-dg-frame-label[data-on~='crop'] {
   fill: var(--error);
+}
+.mn-dg-frame-label[data-on~='warn'] {
+  fill: var(--dg-control);
 }
 .mn-dg-frame-label:hover {
   fill: var(--accent);
@@ -2515,11 +2546,12 @@ body.mn-reordering {
 /* The verdicts and the agent's reason: a small card in the right margin,
    level with the line the suggestion starts on (no `top`: it keeps the
    vertical position it would have had in the text). It sits past the reach
-   of a wide figure or table (--breakout), so a long reason hanging down
-   beside the next block does not cover it. */
+   of a wide figure or table (--breakout, which is the column's own
+   breakout here: the rail's containing block is a block of the column), so
+   a long reason hanging down beside the next block does not cover it. */
 .mn-sg-rail {
   position: absolute;
-  left: calc(100% + 2rem + 0.75rem);
+  left: calc(100% + var(--breakout) + 0.75rem);
   z-index: 2;
   /* Inline-level, so that position is on the suggestion's first line and
      not under it. */
@@ -2528,7 +2560,7 @@ body.mn-reordering {
   align-items: flex-start;
   gap: 0.4rem;
   box-sizing: border-box;
-  width: min(15rem, calc((100vw - var(--article-width)) / 2 - 2.5rem));
+  width: min(15rem, calc((100vw - var(--article-width)) / 2 - var(--breakout) - 2.5rem));
   padding: 0.45rem 0.55rem 0.5rem;
   background: var(--fig-bg);
   border: 1px solid var(--border);

@@ -455,7 +455,8 @@ generated code is bad at it. The template splits a diagram in two:
 
   Node fields: `icon`, `labelSide` (`above`, `below`, `left`, `right`;
   by default below the tile, or to its right in a `DOWN` diagram),
-  `tone` (the glyph's colour family), `badge`, `dashed`. An `icon` is one
+  `tone` (the glyph's colour family), `badge`, `dashed`, and `row`
+  (optional row number to stack a multi-row horizontal layout). An `icon` is one
   of three things:
   - a built-in glyph: `person`, `service`, `database`, `store`, `queue`,
     `document`, `function`, `key`, `browser`, `cloud`, `folder`, `gear`,
@@ -468,18 +469,25 @@ generated code is bad at it. The template splits a diagram in two:
   - anything else is drawn as written, which is how an emoji is used:
     `icon: '🌾'`.
 
-  A group takes `style` (`box` default, `corners`, `tint`, `dashed`) and
-  `tone`. Edge
+  A group takes `style` (`box` default, `corners`, `tint`, `dashed`),
+  `tone`, and `row` (for stacking phase groups or aligned before/after
+  tracks into separate left-to-right rows; independent rows with equal
+  step counts align their columns and container widths automatically).
+  Long horizontal chains without `row` hints also wrap automatically into
+  short left-to-right rows once a single strip would exceed desktop
+  reading width. Edge
   fields: `family` (the link's colour: `flow`, `data`, `control`,
   `access`, tokens `--dg-*` in `tokens.css`) and `arrows` (`end` default,
   `both`, `start`, `none`). A labelled link shows its direction in the
   label as well as at its end, and a label moves beside the line when the
-  run is too short to show past it. A link meets a tile at the middle of
+  run is too short to show past it or when another label is in the way.
+  A link meets a tile at the middle of
   its side. In the editor the author picks the icon (a built-in one, a
   typed emoji, or a search of the Tabler set), label side, colour and
   direction from the selection toolbar, and a box added to a diagram of
   tiles is a tile. `content/diagrams.md` in the template shows each of
-  these as a small figure (`src/figures/DiagramGallery.tsx`).
+  these plus multi-row phases, auto-wrapping, aligned comparisons,
+  branching flows, and dense routing (`src/figures/DiagramGallery.tsx`).
 
 - **Author-owned arrangement.** In `npm run dev`, **edit diagram**
   under the diagram opens a full-screen editor built on direct
@@ -509,7 +517,10 @@ generated code is bad at it. The template splits a diagram in two:
   **Wide / Narrow (phones)** hold two arrangements: wide is what readers
   normally see; narrow is for screens too small for it (below).
   **Column / Wide** sets the figure's width (the directive's `wide`
-  attribute).
+  attribute; wide figures break out up to ~1020px outer / ~970px inner on
+  desktop) and draws live dashed container-width guides on the canvas
+  (including a 324px phone guide on the Narrow tab) so you immediately see
+  whether the diagram fits or will fall back to the narrow layout.
   **Save** (⌘S) writes `content/figures/<id>.json` through the same
   auto-committing save path as prose (last writer wins, no conflict
   check).
@@ -542,14 +553,18 @@ automatic), in order:
 
 1. shrinks, but only down to the floor;
 2. switches to its narrow arrangement if that reads larger: the
-   author's saved one, or else an automatic top-to-bottom layout of the
-   spec (only when the diagram has no annotations, whose positions
-   belong to the wide arrangement);
+   author's saved one, or else an automatic top-to-bottom layout (or a
+   compact 2–3 column grid for unconnected vocabularies; only when the
+   diagram has no annotations, whose positions belong to the wide
+   arrangement);
 3. scrolls sideways at the floor, like a wide table, with a hint line.
 
-`scripts/check-diagrams.mjs` in the moonshine repo measures the rendered
-label size at 360–1100px and fails below the floor. A diagram that
-scrolls on phones is a sign to arrange its Narrow tab (or to cut nodes).
+`<skill>/scripts/check-diagrams.mjs <url>` measures rendered
+label sizes (both boxes and icon tiles) at 360–1440px and checks for
+label overlaps, text leaving the SVG, edge crossings away from endpoints,
+missing captions, and phone scroll (`--strict` fails on geometry issues
+as well as the 13px floor). A diagram that scrolls on phones is a sign to
+arrange its Narrow tab (or to cut nodes).
 
 When the agent changes a spec after the author arranged it, nothing
 breaks: new nodes are laid out by ELK next to their arranged neighbours
