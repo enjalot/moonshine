@@ -12,7 +12,7 @@ import { blockIndexAt } from '../lib/blocks'
 import SuggestionCards from './SuggestionCards'
 import { useArticleStore, useFigureHighlight } from '../store'
 import { EDIT_ENABLED, fnv1a, useEdit } from '../lib/EditContext'
-import { FigureEditContext, type FigureEdit } from '../lib/FigureEditContext'
+import { FigureEditContext, type FigureEdit, type FigureEditor } from '../lib/FigureEditContext'
 import { useFeedback } from '../lib/FeedbackContext'
 import LazyIsland from './LazyIsland'
 import FigureKnobs from './FigureKnobs'
@@ -79,6 +79,8 @@ export default function Figure({ id, caption, children, node, ...rest }: Props) 
   // and once the new attrs arrive via HMR the overrides are cleared so
   // the markdown is the source of truth again.
   const [knobsOpen, setKnobsOpen] = useState(false)
+  // What the edit button opens when the figure has its own editor.
+  const [editor, setEditor] = useState<FigureEditor | null>(null)
   const [overrides, setOverrides] = useState<Record<string, string>>({})
   const attrsKey = JSON.stringify(rest)
   useEffect(() => {
@@ -132,8 +134,8 @@ export default function Figure({ id, caption, children, node, ...rest }: Props) 
   const cls = [
     'figure',
     wide && 'figure-wide',
-    // Dev-only marker for the subtle hover hint that this figure has an
-    // edit affordance (the knob panel). Never present in static builds.
+    // Dev-only marker: the figure shows its edit and delete buttons on
+    // hover. Never present in static builds.
     EDIT_ENABLED && 'mn-editable-figure',
     pinned ? 'figure-pinned' : hovered ? 'figure-hovered' : '',
   ]
@@ -181,6 +183,7 @@ export default function Figure({ id, caption, children, node, ...rest }: Props) 
             if (!window.confirm(`Delete the figure “${id}” from the article? (Undo restores it.)`)) return
             await deleteBlock(figIndex)
           },
+          setEditor,
         }
       : null
   const figureControls = figureEdit && (
@@ -192,9 +195,6 @@ export default function Figure({ id, caption, children, node, ...rest }: Props) 
         onClick={() => void figureEdit.setWide(!wide)}
       >
         Wide
-      </button>
-      <button type="button" className="mn-figure-delete" title="Delete this figure" onClick={() => void figureEdit.remove()}>
-        Delete
       </button>
     </span>
   )
@@ -233,9 +233,38 @@ export default function Figure({ id, caption, children, node, ...rest }: Props) 
     }
     e.preventDefault()
     e.stopPropagation()
+    toggleKnobs()
+  }
+  const toggleKnobs = () => {
     if (!knobsOpen) setOverrides({})
     setKnobsOpen((o) => !o)
   }
+
+  // Dev-only: edit and delete, at the bottom right of the picture on
+  // hover. The same two buttons on every figure; what edit opens is the
+  // figure's own editor if it has one (a diagram), else the parameter
+  // panel, which then has its close button where the pointer already is.
+  const tools = figureEdit && (
+    <span className="mn-figure-tools" data-open={knobsOpen || undefined}>
+      {editor?.note && <span className="mn-figure-note">{editor.note}</span>}
+      <button
+        type="button"
+        aria-label={editor ? 'Edit this diagram' : knobsOpen ? 'Close the parameter panel' : 'Edit this figure'}
+        title={editor ? 'Edit diagram' : 'Edit figure (or ⌘/Ctrl+click it)'}
+        aria-pressed={editor ? undefined : knobsOpen}
+        onClick={() => (editor ? editor.edit() : toggleKnobs())}
+      >
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+          <path d="M11.2 2.3l2.5 2.5M2.5 13.5l.7-3.2 7.7-7.7a1.1 1.1 0 011.5 0l1 1a1.1 1.1 0 010 1.5l-7.7 7.7z" />
+        </svg>
+      </button>
+      <button type="button" className="mn-figure-tools-delete" aria-label="Delete this figure" title="Delete figure" onClick={() => void figureEdit.remove()}>
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+          <path d="M2.8 4.3h10.4M6.2 4.3V2.8h3.6v1.5M4.1 4.3l.6 8.9h6.6l.6-8.9M6.7 6.7v4.2M9.3 6.7v4.2" />
+        </svg>
+      </button>
+    </span>
+  )
 
   const attrs = rest as Record<string, string>
   // `caption` was destructured out of the directive's attributes for
@@ -251,9 +280,20 @@ export default function Figure({ id, caption, children, node, ...rest }: Props) 
     <figure ref={ref} id={id} className={cls} onClickCapture={onClickCapture}>
       {figTitle && <div className="figure-title">{figTitle}</div>}
       <FigureEditContext.Provider value={figureEdit}>
-        <LazyIsland height={entry.height}>
-          <Component figureId={id} {...attrs} {...overrides} />
-        </LazyIsland>
+        {tools ? (
+          // Dev only: something for the tools to sit on. A static build
+          // keeps the figure's body a direct child, as before.
+          <div className="mn-figure-stage">
+            <LazyIsland height={entry.height}>
+              <Component figureId={id} {...attrs} {...overrides} />
+            </LazyIsland>
+            {tools}
+          </div>
+        ) : (
+          <LazyIsland height={entry.height}>
+            <Component figureId={id} {...attrs} {...overrides} />
+          </LazyIsland>
+        )}
       </FigureEditContext.Provider>
       {EDIT_ENABLED && knobsOpen && entry.defaults && (
         <FigureKnobs

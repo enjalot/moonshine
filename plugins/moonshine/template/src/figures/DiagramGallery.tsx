@@ -2,9 +2,11 @@ import type { FigureProps } from './registry'
 import DiagramFigure, { type DiagramSpec } from './DiagramFigure'
 
 // The diagrams on the "Diagrams" page (content/diagrams.md): one small
-// spec per thing the built-in diagram can draw. Each is an ordinary
-// DiagramSpec, laid out automatically until someone arranges it with
-// "edit diagram". Copy the one nearest to what you need.
+// spec per thing the built-in diagram can draw, plus layout and routing
+// stress tests (multi-row phases, auto-wrapped chains, aligned before/after
+// tracks, branching schedules, and dense fan-in/fan-out). Each is an
+// ordinary DiagramSpec, laid out automatically until someone arranges it
+// with "edit diagram". Copy the one nearest to what you need.
 
 // Nodes alone: the pieces, each with its icon and name, before any figure
 // connects them.
@@ -132,6 +134,137 @@ const ZONES: DiagramSpec = {
   ],
 }
 
+// A long process in short phase rows (`row` on each group): offline build
+// on top, query time underneath, reading left to right instead of one tall
+// vertical column.
+const PHASES: DiagramSpec = {
+  direction: 'RIGHT',
+  groups: [
+    { id: 'build', label: 'Offline build', style: 'corners', tone: 'data', row: 1 },
+    { id: 'query', label: 'At query time', style: 'corners', tone: 'flow', row: 2 },
+  ],
+  nodes: [
+    { id: 'docs', label: 'Raw docs', icon: 'folder', tone: 'data', group: 'build' },
+    { id: 'embed', label: 'Embed text', icon: 'function', tone: 'flow', group: 'build' },
+    { id: 'cluster', label: 'Group rooms', icon: 'gear', tone: 'control', group: 'build', badge: '64' },
+    { id: 'pack', label: 'Tile index', icon: 'store', tone: 'data', group: 'build' },
+    { id: 'search', label: 'Query', icon: 'person', group: 'query' },
+    { id: 'shortlist', label: 'Shortlist on CPU', icon: 'function', tone: 'flow', group: 'query' },
+    { id: 'rerank', label: 'Fetch and rerank', icon: 'service', tone: 'flow', group: 'query' },
+    { id: 'results', label: 'Ranked hits', icon: 'document', tone: 'data', group: 'query' },
+  ],
+  edges: [
+    { from: 'docs', to: 'embed', label: 'chunk', family: 'data' },
+    { from: 'embed', to: 'cluster', label: 'vectors', family: 'data' },
+    { from: 'cluster', to: 'pack', label: 'write tiles', family: 'data' },
+    { from: 'pack', to: 'shortlist', label: 'loads index', family: 'data' },
+    { from: 'search', to: 'shortlist', label: 'asks', family: 'flow' },
+    { from: 'shortlist', to: 'rerank', label: 'top 50', family: 'flow' },
+    { from: 'rerank', to: 'results', label: 'top 5', family: 'flow' },
+  ],
+}
+
+// An 8-step chain with no explicit rows: the automatic layout wraps a
+// wide horizontal chain into short left-to-right rows instead of letting it
+// collapse to a tall phone column on desktop.
+const AUTOWRAP: DiagramSpec = {
+  direction: 'RIGHT',
+  nodes: [
+    { id: 's1', label: 'Collect', icon: 'folder', tone: 'data' },
+    { id: 's2', label: 'Clean text', icon: 'function', tone: 'flow' },
+    { id: 's3', label: 'Split chunks', icon: 'gear', tone: 'control' },
+    { id: 's4', label: 'Embed', icon: 'bolt', tone: 'flow' },
+    { id: 's5', label: 'Build index', icon: 'database', tone: 'data' },
+    { id: 's6', label: 'Score sample', icon: 'function', tone: 'control' },
+    { id: 's7', label: 'Check floor', icon: 'key', tone: 'access' },
+    { id: 's8', label: 'Publish', icon: 'cloud', tone: 'flow' },
+  ],
+  edges: [
+    { from: 's1', to: 's2', label: 'raw files', family: 'data' },
+    { from: 's2', to: 's3', label: 'utf-8', family: 'flow' },
+    { from: 's3', to: 's4', label: 'batches', family: 'flow' },
+    { from: 's4', to: 's5', label: 'vectors', family: 'data' },
+    { from: 's5', to: 's6', label: '1k queries', family: 'control' },
+    { from: 's6', to: 's7', label: 'recall', family: 'control' },
+    { from: 's7', to: 's8', label: 'passes', family: 'flow' },
+  ],
+}
+
+// Before and after drawn at once in aligned rows (no toggle): matching
+// positions line up vertically so the reader compares without holding the
+// first state in memory.
+const COMPARE: DiagramSpec = {
+  direction: 'RIGHT',
+  groups: [
+    { id: 'today', label: 'Today: bad files fail late', style: 'box', row: 1 },
+    { id: 'proposed', label: 'Proposed: check before queueing', style: 'tint', tone: 'data', row: 2 },
+  ],
+  nodes: [
+    { id: 't1', label: 'Upload', icon: 'browser', group: 'today' },
+    { id: 't2', label: 'Job queue', icon: 'queue', tone: 'data', group: 'today' },
+    { id: 't3', label: 'Worker', icon: 'service', tone: 'flow', group: 'today', badge: '3×' },
+    { id: 't4', label: 'Manual triage', icon: 'person', tone: 'control', group: 'today' },
+    { id: 'p1', label: 'Upload', icon: 'browser', group: 'proposed' },
+    { id: 'p2', label: 'Schema check', icon: 'function', tone: 'data', group: 'proposed' },
+    { id: 'p3', label: 'Job queue', icon: 'queue', tone: 'data', group: 'proposed' },
+    { id: 'p4', label: 'Worker', icon: 'service', tone: 'flow', group: 'proposed', badge: '1×' },
+  ],
+  edges: [
+    { from: 't1', to: 't2', label: 'all files', family: 'flow' },
+    { from: 't2', to: 't3', label: 'retries', family: 'control' },
+    { from: 't3', to: 't4', label: 'errors', family: 'control' },
+    { from: 'p1', to: 'p2', label: 'checks', family: 'data' },
+    { from: 'p2', to: 'p3', label: 'valid only', family: 'data' },
+    { from: 'p3', to: 'p4', label: 'runs once', family: 'flow' },
+  ],
+}
+
+// Two rhythms from one shared start: separate branches, not one chain with
+// a dashed link. Fits comfortably in the prose column.
+const BRANCHES: DiagramSpec = {
+  direction: 'RIGHT',
+  nodes: [
+    { id: 'rows', label: 'New rows embedded', icon: 'database', tone: 'data' },
+    { id: 'project', label: 'Project into map', icon: 'function', tone: 'flow' },
+    { id: 'live', label: 'Live map', icon: 'browser', tone: 'flow' },
+    { id: 'refit', label: 'Refit basis', icon: 'gear', tone: 'control' },
+    { id: 'rebuild', label: 'Full rebuild', icon: 'store', tone: 'data' },
+  ],
+  edges: [
+    { from: 'rows', to: 'project', label: 'hourly', family: 'flow' },
+    { from: 'project', to: 'live', label: 'appends', family: 'flow' },
+    { from: 'rows', to: 'refit', label: 'monthly', family: 'control' },
+    { from: 'refit', to: 'rebuild', label: 'replaces', family: 'control' },
+  ],
+}
+
+// Stress test: fan-out and fan-in sharing box sides, long wrapping labels,
+// mixed tiles with a note box, and dashed planned path.
+const DENSE_ROUTING: DiagramSpec = {
+  direction: 'RIGHT',
+  groups: [
+    { id: 'sources', label: 'Three inputs', style: 'corners', tone: 'data' },
+    { id: 'sinks', label: 'Downstream', style: 'corners', tone: 'flow' },
+  ],
+  nodes: [
+    { id: 'web', label: 'Web events', icon: 'browser', tone: 'data', group: 'sources' },
+    { id: 'billing', label: 'Billing ledger', icon: 'database', tone: 'data', group: 'sources' },
+    { id: 'support', label: 'Support tickets', icon: 'document', tone: 'data', group: 'sources' },
+    { id: 'router', label: 'Event router', icon: 'service', tone: 'flow', badge: '2' },
+    { id: 'warehouse', label: 'Analytics warehouse', icon: 'store', tone: 'data', group: 'sinks' },
+    { id: 'alerts', label: 'Pager alerts', icon: 'bolt', tone: 'control', group: 'sinks' },
+    { id: 'audit', label: 'Audit archive', icon: 'key', tone: 'access', group: 'sinks', dashed: true },
+  ],
+  edges: [
+    { from: 'web', to: 'router', label: 'streams', family: 'flow' },
+    { from: 'billing', to: 'router', label: 'hourly dump', family: 'data' },
+    { from: 'support', to: 'router', label: 'webhooks', family: 'flow' },
+    { from: 'router', to: 'warehouse', label: 'batches', family: 'data' },
+    { from: 'router', to: 'alerts', label: 'spikes', family: 'control' },
+    { from: 'router', to: 'audit', label: 'planned', family: 'access', dashed: true },
+  ],
+}
+
 const make = (spec: DiagramSpec) =>
   function GalleryDiagram({ figureId }: FigureProps) {
     return <DiagramFigure figureId={figureId} spec={spec} />
@@ -143,3 +276,8 @@ export const DiagramBoxes = make(BOXES)
 export const DiagramAnyIcon = make(ANY_ICON)
 export const DiagramLinks = make(LINKS)
 export const DiagramZones = make(ZONES)
+export const DiagramPhases = make(PHASES)
+export const DiagramAutowrap = make(AUTOWRAP)
+export const DiagramCompare = make(COMPARE)
+export const DiagramBranches = make(BRANCHES)
+export const DiagramDenseRouting = make(DENSE_ROUTING)

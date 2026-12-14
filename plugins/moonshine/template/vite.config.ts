@@ -63,7 +63,9 @@ export default defineConfig({
     // config) for browsing from other devices. Vite blocks unknown Host
     // headers as a DNS-rebinding mitigation; `.local` admits mDNS
     // hostnames like http://my-machine.local:5173.
-    allowedHosts: ['.local'],
+    // MOONSHINE_ALLOWED_HOSTS adds more, comma-separated, for a server
+    // reached through a gateway or private DNS name (`.lab.example.org`).
+    allowedHosts: ['.local', ...(process.env.MOONSHINE_ALLOWED_HOSTS ?? '').split(',').map((h) => h.trim()).filter(Boolean)],
     // Watch with fs.watch, not the fsevents module: on macOS, fsevents can
     // deliver no events at all to a server started outside a GUI login
     // (over ssh, or by an agent app). Vite then misses velite rebuilds, so

@@ -89,7 +89,7 @@ function findChromium() {
 const browser = await chromium.launch({ executablePath: findChromium(), args: ['--no-sandbox'] })
 const ASPECT = 4 / 3
 // Dev-only chrome and a figure's "drag me" hint line do not belong in a thumbnail.
-const HIDE = '.mn-chrome, .mn-knobs, .mn-figure-controls, .mn-diagram-bar, .figure-hint { display: none !important; }'
+const HIDE = '.mn-chrome, .mn-knobs, .mn-figure-controls, .mn-figure-tools, .figure-hint { display: none !important; }'
 
 // The picture inside a still figure, without its title and caption.
 const STILL_BODY = ':scope > div:not(.figure-title):not(.mn-knobs):not(.mn-chrome)'

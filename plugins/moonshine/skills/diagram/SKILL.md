@@ -30,7 +30,9 @@ Write one sentence the diagram has to make true for a reader who only looks at i
 
 **One kind of relation per diagram.** Runtime traffic and deployment are different questions about the same boxes, and so are "who can reach it" and "what it contains". Drawn together, the lines of one obscure the other. Draw two diagrams, and keep everything they share (zones, the tiles that appear in both) in the same position in both, so the reader's eye can carry one onto the other. The same holds for a legend that mixes two vocabularies: a figure for the things, then a figure for the marks and links.
 
-**A figure does not repeat the one above it.** If the previous figure shows today's state, the next shows the proposal alone. Side-by-side "today and proposed" earns its place when the two are compared mark for mark, as rows of one figure sharing a scale, or as a two-state toggle.
+**A figure does not repeat the one above it.** If the previous figure shows today's state, the next shows the proposal alone, and an unchanged part is noted in the caption rather than redrawn. Side-by-side "today and proposed" earns its place when the two are compared mark for mark, as aligned rows of one figure sharing a scale. Avoid a two-state toggle that only swaps one drawing for another, because it forces the reader to hold the first state in memory; a control earns its place only when the transition itself carries meaning. A figure that repeats what neighbouring figures already say is cut, along with its section.
+
+**Two columns of sentences are a table, not a figure.** When comparing two processes, follow one real example through both layouts with marks the reader can count instead of pairing prose rows.
 
 **When one drawing has too much going on, sequence it.** A dense diagram with several paths through it reads better as a stepper: the full list of steps stays visible in a column on the left, each with a short name, and the drawing shows one at a time. If the paragraphs after a figure ask the reader to run logic in their head, those paragraphs are more steps.
 
@@ -38,29 +40,32 @@ Write one sentence the diagram has to make true for a reader who only looks at i
 - A diagram of nodes alone is a good diagram when its job is to introduce a vocabulary: the pieces, each with its icon and name, before any figure connects them. Lay them out as a set (a row or a grid), so they do not read as a sequence.
 - In a diagram that does have links, look twice at a node none of them touch. Either a relation that would connect it belongs in this diagram and is missing, or the node is here for another reason (context, a member of a zone) and should look like it.
 - An event, a schedule, or an action is a line, named with a verb or a short phrase on the line ("nightly export"), with no box of its own.
-- Two things that are deployed, owned, or changed separately are two nodes, even when they are usually said in one breath.
-- Many of the same thing treated the same way are one node with a count badge.
+- Two things that are deployed, owned, or changed separately are two nodes, even when they are usually said in one breath. Split a box that joins separate steps with a comma or an ampersand.
+- Use a count badge when the number is incidental to what the figure says ("56" workers treated as one tile). Draw the individual marks, rows, or cells when the number, repetition, or grouping is what the figure says.
 - Keep to about 3 to 12 nodes. Past that, split or sequence.
 
 **Position and direction carry meaning, so use them on purpose.**
 - For anything that flows, fix which sides mean what: outputs leave on the right or the bottom, inputs arrive on the left or the top, on every tile. Then a reader can tell an input from an output by the side it is on.
 - Things in a row read as a sequence. Lay independent items out so they look independent (a list, a grid, separate groups).
+- Two things that happen at different rates are branches from a shared start, not one chain with a dashed link.
+- Alternatives are stacked and joined by "or" with one arrow leaving the stack, rather than drawn as separate parallel arrows.
 - A boundary (an account, a team, a machine, a trust line) is a zone the tiles sit inside. Something that only exists on the boundary's edge is a line crossing it.
-- A process with a few steps is short and wide: one row, left to right. Before and after are two rows with step one aligned.
+- A process with a few steps is short and wide: one row, left to right. A longer process (6 to 12 steps) runs left to right in short rows, one per phase, rather than one tall vertical column. Set `row` on phase groups or let the automatic layout wrap long chains.
+- Things the reader compares line up: matching steps sit in the same column, and parallel containers share a width or height. Before and after are two aligned rows with step one aligned.
 
-**Names.** Use the real name of each thing, or an invented plausible one. Placeholder letters ("A", "Service 1") read strangely next to prose that uses names.
+**Names.** Use the real name of each thing, or an invented plausible one. Name each step in plain words for what it does ("Shortlist on the CPU", "Fetch and rerank") rather than abstract labels ("Fast local shortlist"). Words go on the mark instead of numbers pointing to a separate list. Placeholder letters ("A", "Service 1") read strangely next to prose that uses names.
 
 ## 3. Choose how to build it
 
 | The diagram needs | Build it as | Why |
 |---|---|---|
-| Nodes and links, as labelled boxes or as icon tiles, with zones, link colours, direction, badges, a dashed "not yet" state | `DiagramSpec` on `DiagramFigure` (STILL.md "Diagrams") | The author owns the arrangement in `content/figures/<id>.json`, and can move, relabel, re-icon and recolour everything in the browser. It has a phone arrangement and a readability floor built in. Never edit that JSON's arrangement yourself. |
-| Something that changes as the reader acts: a stepper that lights one path at a time, pieces the reader links or drags, a before/after toggle | A custom figure (`src/figures/drag/README.md`), drawn in the same grammar | The built-in diagram shows one state. Reuse its glyphs (`Glyph` from `diagram/glyphs`) and its colour tokens so the two kinds of figure look like one family. |
-| A short linear process, possibly before and after | Either. A `DiagramSpec` of tiles in a row is the quick way; a custom row gives exact control of two aligned rows. | |
+| Nodes and links, as labelled boxes or as icon tiles, with zones, multi-row phases (`row`), aligned before/after rows, link colours, direction, badges, a dashed "not yet" state | `DiagramSpec` on `DiagramFigure` (STILL.md "Diagrams") | The author owns the arrangement in `content/figures/<id>.json`, and can move, relabel, re-icon and recolour everything in the browser. It has a phone arrangement, automatic row wrapping, and a readability floor built in. Never edit that JSON's arrangement yourself. |
+| A counted real example, a matrix or grid where repetition is the point, a stepper that lights one path at a time, interactive dragging, or a marked-up screen mock with outside callout pointers | A custom figure (`src/figures/drag/README.md`), drawn in the same grammar | The built-in diagram draws node-link graphs in one state. Reuse its glyphs (`Glyph` from `diagram/glyphs`) and its colour tokens so custom and built-in figures look like one family. |
+| A short linear process, or before and after | `DiagramSpec` with `row` on each track (or a custom row if marks inside each step need custom geometry) | Aligned `row` groups line up matching columns automatically; use a custom figure only when each cell needs bespoke marks. |
 
 State which you chose and why when you report. Mermaid is never the answer (STILL.md).
 
-You declare the spec; the author arranges it. Do not try to control positions from the spec, and do not write the arrangement file. Give the automatic layout a good start instead: list nodes in reading order, set `direction`, and group what belongs together.
+You declare the spec; the author arranges it. Do not try to control positions from the spec, and do not write the arrangement file. Give the automatic layout a good start instead: list nodes in reading order, set `direction`, group what belongs together, use `row` for multi-phase pipelines or aligned before/after tracks, and set `wide: true` in `registry.ts` for horizontal systems that need desktop width.
 
 ## 4. The tile look, as a starting point
 
@@ -88,7 +93,7 @@ const SPEC: DiagramSpec = {
 }
 ```
 
-Fields: `icon`, `labelSide` (`above`, `below`, `left`, `right`; by default below, or to the right in a `DOWN` diagram), `tone` (the glyph's colour family), `badge` (a short mark such as a count), `dashed` on a node; `family` (colour) and `arrows` (`end` by default, `both`, `start`, `none`) on an edge; `style` (`box`, `corners`, `tint`, `dashed`) and `tone` on a group. An `icon` is a built-in glyph (`person`, `service`, `database`, `store`, `queue`, `document`, `function`, `key`, `browser`, `cloud`, `folder`, `gear`, `clock`, `bolt`), any Tabler icon as `tabler:<name>`, or any other text drawn as written, which is how an emoji is used. The template's `content/diagrams.md` shows each of these; read `src/figures/DiagramGallery.tsx` for specs to copy. The colour families are `flow`, `data`, `control`, `access`, defined as tokens (`--dg-flow` and so on) with dark values.
+Fields: `icon`, `labelSide` (`above`, `below`, `left`, `right`; by default below, or to the right in a `DOWN` diagram), `tone` (the glyph's colour family), `badge` (a short mark such as a count), `dashed`, and `row` on a node; `family` (colour) and `arrows` (`end` by default, `both`, `start`, `none`) on an edge; `style` (`box`, `corners`, `tint`, `dashed`), `tone`, and `row` on a group. An `icon` is a built-in glyph (`person`, `service`, `database`, `store`, `queue`, `document`, `function`, `key`, `browser`, `cloud`, `folder`, `gear`, `clock`, `bolt`), any Tabler icon as `tabler:<name>`, or any other text drawn as written, which is how an emoji is used. The template's `content/diagrams.md` shows each of these; read `src/figures/DiagramGallery.tsx` for specs to copy. The colour families are `flow`, `data`, `control`, `access`, defined as tokens (`--dg-flow` and so on) with dark values.
 
 What the look consists of, and the reason for each part. When you match an existing article, these are the things to compare.
 
@@ -109,32 +114,35 @@ Named alternatives, and when each fits:
 
 ## 5. Text around the diagram
 
+- **The figure's title states the finding.** When a figure has a `###` title inside the `:::figure` block, write the concrete claim it makes ("Checking schemas before queueing removes manual retries") rather than a vague category ("Schema validation workflow"). It states a finding rather than teasing, so it stays consistent with `EDITORIAL.md`.
 - **The caption says what the figure shows and how to read it.** It goes inside the `:::figure` block after the `###` title. A paragraph under a figure that describes the figure is a caption in the wrong place; the prose after a figure moves the argument on. Keep the two close: a paragraph that explains a mark belongs directly under the figure that has the mark.
+- **No headings, notes, or second titles inside the figure.** A figure has one title and one caption. Keep tier headings, explanatory paragraphs, and duplicate titles out of the drawing; colour, zones, and symbology already separate the pieces.
+- **Numbers the reader needs sit on the drawing.** Put a measured share or count directly beside what it describes (or on a badge), not hidden inside a hover detail.
 - **Introduce the vocabulary once.** In an article with several diagrams, an early figure shows each glyph with its name, and a second shows the marks and link families if there are many. The key uses the same components as the diagrams, so it cannot drift from them.
 - **Use the glyphs inline.** Register a small component that renders `<Glyph name="database" tone="data" />` (from `diagram/glyphs`) as an `:inline-viz`, and put the mark beside the word where the prose first names each thing. Once one paragraph had them, the author asked for them throughout.
-- **Every mark is explained or removed.** If a reader could ask what a dot or an outline means, the caption answers or the mark goes.
-- **Detail goes in a tooltip or the caption**, and stays out of the drawing. Tile labels are one or two short lines. A tooltip follows the pointer and clears when it leaves; it also opens on tap and focus.
+- **Every mark is explained or removed.** If a reader could ask what a dot or an outline means, either a compact legend inside the figure or the caption answers, or the mark goes.
+- **Detail goes in a tooltip or the caption**, and stays out of the drawing. Tile labels are one or two short lines. A tooltip floats without moving the layout, follows the pointer and clears when it leaves, and opens on tap and focus.
 - **A numbered list under the board** is a good way to tie a diagram to a set of items (requests, steps, risks): each row lights the pieces and links it concerns and dims the rest, on hover, focus, and tap. Use `:term[...]{to=figure.part}` for the same link from the prose.
 
 ## 6. Size and phones
 
-The built-in diagram draws at reading size (node labels 15px, link labels and group names 13px; shrunk to fit, node labels stop at 13px and link labels at about 11px) and has a second arrangement for narrow screens, automatic until the author saves one from the editor's "Narrow (phones)" tab. Keep to the node count in section 2 and both stay readable.
+The built-in diagram draws at reading size (node labels 15px, link labels and group names 13px; shrunk to fit, node labels stop at 13px and link labels at about 11px). On desktop, a `wide` figure breaks out past the prose column (up to about 970px inner width), keeping horizontal systems horizontal rather than collapsing them to the phone layout; longer pipelines wrap into short rows automatically or via `row`. Narrow screens switch to a compact vertical or grid arrangement, automatic until the author saves one from the editor's "Narrow (phones)" tab. Keep to the node count in section 2 and both stay readable.
 
-A custom figure has to do this itself. A diagram drawn into a fixed `viewBox` and scaled to the column renders its labels at 5 to 6px on a phone. That failure was present in diagrams accepted on a desktop screen, where nobody had looked at a phone. Give it a narrow layout (the same tiles restacked top to bottom) switched on the measured width, with sideways scroll inside the figure as the fallback. See "Phones and touch" in VISUALS.md.
+A custom figure has to do this itself. Phone text is the commonest first-draft failure: a diagram drawn into a fixed `viewBox` and scaled to the column renders its labels at 5 to 6px on a phone, which passes unnoticed on desktop. Give it a narrow layout (the same tiles restacked top to bottom or into paired blocks) switched on the measured width, with sideways scroll inside the figure as the fallback. See "Phones and touch" in VISUALS.md.
 
 Leave room. A cramped first version was a correction more than once. A labelled link needs a run longer than its label between the two tiles, and a zone needs space for its own label clear of the tiles and their labels. You do not place the nodes, so say in your report which links are labelled and may need the author to open them up.
 
 ## 7. Look before you show it
 
-Render the figure and read the screenshot at about 1100px and 360px, light and dark. Judge the picture, since the code will look fine. Check, in this order:
+Render the figure and read the screenshot at about 1100px and 360px, light and dark. Run `node ../moonshine/scripts/check-diagrams.mjs <url> --strict` (it needs `playwright-core` and a Chromium) to measure rendered text sizes (tiles and boxes), overlapping labels, text leaving the SVG, edge crossings, and phone sideways scroll. Judge the picture too, since code and metrics can pass while the drawing still misses the point. Check, in this order:
 
-1. Does the one sentence from section 2 come through without the caption?
+1. Cover the caption and read the drawing alone: does the one sentence from section 2 come through without the caption?
 2. Any box that is really an action, any two things merged into one tile, any unlinked node that is there by accident?
-3. Do all outputs leave on the agreed sides?
+3. Do all outputs leave on the agreed sides? Do compared rows line up?
 4. Any link running along another, under a tile, or through a label? Any link label on a corner or a crossing, or covering its whole link? Does every arrowhead and label mark point the way the relation goes?
-5. Any text outside its container, overlapping, or under 13px?
-6. Does a click or tap on a tile, link, or tag do what a click on its row or region does? Decorative layers should pass pointer events through.
-7. Is there a mark the caption does not explain?
+5. Any text outside its container, overlapping, or under 13px (on a 360px phone as well as desktop)?
+6. Does a click or tap on a tile, link, or tag do what a click on its row or region does? Does hovering any mark shift the layout? Decorative layers should pass pointer events through.
+7. Is there a mark neither a legend nor the caption explains? Any second title or explanatory paragraph inside the drawing?
 8. Does it still use only the article's existing vocabulary?
 
 Fix what you find, then show the author. Say what you checked by screenshot and what you did not.

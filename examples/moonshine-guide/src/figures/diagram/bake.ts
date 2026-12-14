@@ -30,7 +30,7 @@ export type Prebuilt = { from: string; wide?: Layout; narrow?: Layout }
 const round = (l: Layout): Layout => {
   const r = (boxes: Layout['nodes']) =>
     Object.fromEntries(Object.entries(boxes).map(([k, b]) => [k, { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.w), h: Math.round(b.h) }]))
-  return { nodes: r(l.nodes), groups: r(l.groups) }
+  return { nodes: r(l.nodes), groups: r(l.groups), ...(l.aligned ? { aligned: l.aligned } : {}) }
 }
 
 export async function bakeLayouts(): Promise<{ layouts: Record<string, Prebuilt>; unchecked: string[] }> {

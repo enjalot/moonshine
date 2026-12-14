@@ -3,6 +3,7 @@ import { useFeedback } from '../lib/FeedbackContext'
 import type { Comment } from '../lib/feedback'
 import { useEdit } from '../lib/EditContext'
 import { locate, type Suggestion } from '../lib/suggestions'
+import EditHelp from './EditHelp'
 
 // Bottom-right "authorship HUD": the author's view of the feedback loop.
 // Comments accumulate by default — nothing is delivered to an agent until the
@@ -13,8 +14,9 @@ import { locate, type Suggestion } from '../lib/suggestions'
 // agent's replies. Auto-address (the old always-listen behavior) is an
 // explicit opt-in toggle.
 //
-// Mounted only from EditChrome (dev-only). Renders nothing when the feedback
-// subsystem is disabled (flag off / routes absent).
+// Mounted only from EditChrome (dev-only). It is the one pill in the corner:
+// with the feedback subsystem disabled (flag off / routes absent) it holds
+// only the editing help.
 
 type Status = { dot: string; label: string }
 
@@ -51,7 +53,16 @@ export default function AuthorshipHUD() {
   const { body, path, replaceRanges } = useEdit()
   const [busy, setBusy] = useState(false)
 
-  if (!caps.enabled) return null
+  // Feedback off: the pill is just the editing help.
+  if (!caps.enabled) {
+    return (
+      <div className="mn-chrome mn-hud">
+        <div className="mn-hud-pill">
+          <EditHelp />
+        </div>
+      </div>
+    )
+  }
 
   const visible = comments.filter((c) => c.status !== 'dismissed')
   const active = visible.filter((c) => c.status === 'pending' || c.status === 'delivered')
@@ -110,11 +121,13 @@ export default function AuthorshipHUD() {
 
   return (
     <div className="mn-chrome mn-hud" role="region" aria-label="Authorship feedback">
-      <div className="mn-hud-row">
+      {/* One pill: suggestions (when there are any), the agent's status,
+          and the editing help. */}
+      <div className="mn-hud-pill">
         {openSuggestions.length > 0 && (
           <button
             type="button"
-            className={`mn-hud-bar mn-hud-sg-toggle${showSuggestions ? ' is-on' : ''}`}
+            className={`mn-hud-seg mn-hud-sg-toggle${showSuggestions ? ' is-on' : ''}`}
             role="switch"
             aria-checked={showSuggestions}
             title={showSuggestions ? 'Hide suggestions in the page' : 'Show suggestions in the page'}
@@ -126,17 +139,13 @@ export default function AuthorshipHUD() {
             </span>
           </button>
         )}
-        <button
-          type="button"
-          className="mn-hud-bar"
-          aria-expanded={hudOpen}
-          onClick={() => setHudOpen(!hudOpen)}
-        >
+        <button type="button" className="mn-hud-seg mn-hud-bar" aria-expanded={hudOpen} onClick={() => setHudOpen(!hudOpen)}>
           <span className={`mn-dot ${status.dot}`} aria-hidden />
           <span className="mn-hud-label">{status.label}</span>
           {active.length > 0 && <span className="mn-hud-badge">{active.length}</span>}
           <span className="mn-hud-caret">{hudOpen ? '▾' : '▸'}</span>
         </button>
+        <EditHelp />
       </div>
 
       {hudOpen && (

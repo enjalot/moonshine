@@ -336,10 +336,15 @@ function labelSpot(pts: Pt[], w: number, boxes: Box[]): number {
   // Runs long enough to show the line on both sides of the label come
   // first (longest first), then the rest.
   const fits = (i: number) => lens[i] >= labelSpan(pts[i], pts[i + 1], w) + 2 * LABEL_SHOW
-  const tries = lens
-    .map((l, i) => ({ l, fit: fits(i), t: (starts[i] + l / 2) / total }))
+  const runs = lens
+    .map((l, i) => ({ i, l, fit: fits(i) }))
     .sort((p, q) => Number(q.fit) - Number(p.fit) || q.l - p.l)
-    .map((x) => x.t)
+  const tries: number[] = []
+  for (const r of runs) {
+    for (const f of [0.5, 0.35, 0.65, 0.22, 0.78]) {
+      tries.push((starts[r.i] + r.l * f) / total)
+    }
+  }
   for (const t of [...tries, 0.5, 0.35, 0.65, 0.2, 0.8]) {
     if (labelPlace(pts, t, w, boxes).clear) return t
   }
@@ -349,26 +354,31 @@ function labelSpot(pts: Pt[], w: number, boxes: Box[]): number {
 const labelRect = (x: number, y: number, w: number): Box => ({ x: x - w / 2, y: y - 10, w, h: 20 })
 
 // Where the label at fraction `t` is drawn. On a run long enough to show
-// past it, on the line. On a shorter run, beside the line, on whichever
-// side is clear of the boxes (and of the labels already placed).
+// past it, on the line when clear; otherwise (or on a shorter run) beside
+// the line, on whichever side is clear of the boxes and earlier labels.
 function labelPlace(pts: Pt[], t: number, w: number, boxes: Box[]): { x: number; y: number; clear: boolean } {
   const [x, y] = pointAlong(pts, t)
   const i = runAt(pts, t)
   const free = (px: number, py: number) => !boxes.some((b) => overlaps(labelRect(px, py, w), grow(b, 2)))
   const len = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1])
-  if (!w || len >= labelSpan(pts[i], pts[i + 1], w) + 2 * LABEL_SHOW) return { x, y, clear: free(x, y) }
+  const onLine = !w || len >= labelSpan(pts[i], pts[i + 1], w) + 2 * LABEL_SHOW
+  if (onLine && free(x, y)) return { x, y, clear: true }
   const across = dir(pts[i], pts[i + 1])[0] !== 0
   const sides: Pt[] = across
     ? [
         [x, y - 16],
         [x, y + 16],
+        [x, y - 28],
+        [x, y + 28],
       ]
     : [
         [x + w / 2 + 7, y],
         [x - w / 2 - 7, y],
+        [x + w / 2 + 7, y - 14],
+        [x + w / 2 + 7, y + 14],
       ]
   const ok = sides.find(([px, py]) => free(px, py))
-  const [px, py] = ok ?? sides[0]
+  const [px, py] = ok ?? (onLine ? [x, y] : sides[0])
   return { x: px, y: py, clear: !!ok }
 }
 

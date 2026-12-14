@@ -47,6 +47,7 @@ const specSchema = s.object({
         label: s.string(),
         style: s.enum(['box', 'corners', 'tint', 'dashed']).optional(),
         tone: s.string().optional(),
+        row: s.number().optional(),
       }),
     )
     .optional(),
@@ -62,6 +63,7 @@ const specSchema = s.object({
       tone: s.string().optional(),
       badge: s.string().optional(),
       dashed: s.boolean().optional(),
+      row: s.number().optional(),
     }),
   ),
   edges: s.array(

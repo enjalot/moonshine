@@ -275,7 +275,7 @@ suggestion is drawn where its passage is: the proposed change stands in for
 the passage as a word diff, tinted and outlined, and the rest of the block
 reads on around it. The note and the verdicts sit in the right margin on the
 suggestion's first line, as the block editor's controls do (in a window
-narrower than 1160px they follow the passage as a row): **✓** accept, **✎**
+narrower than 1400px they follow the passage as a row): **✓** accept, **✎**
 edit (change the proposal, then apply) and **×** reject. A remark marks its
 passage as it reads and offers **✎** edit the passage, **💬** send to the
 agent (the note, editable first, becomes a comment on the passage, delivered

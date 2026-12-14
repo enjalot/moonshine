@@ -49,6 +49,9 @@ export type SpecNode = {
   badge?: string
   // Dashed outline: not there yet, or proposed. Say which in the caption.
   dashed?: boolean
+  // Optional row index (e.g. 1, 2) for multi-row left-to-right layouts.
+  // Inherits its group's row when unset.
+  row?: number
 }
 
 export type SpecEdge = {
@@ -76,6 +79,9 @@ export type SpecGroup = {
   style?: 'box' | 'corners' | 'tint' | 'dashed'
   // A colour family for the boundary and its label (see SpecNode.tone).
   tone?: string
+  // Optional row index (e.g. 1, 2) to stack phase groups or before/after
+  // tracks into separate horizontal rows.
+  row?: number
 }
 
 export type DiagramSpec = {

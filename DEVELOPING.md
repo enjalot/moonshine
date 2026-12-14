@@ -124,7 +124,7 @@ The version lives in five files — keep them in lockstep:
 Bump all five in the release commit, validate with `agy plugin validate plugins/moonshine`, then tag it:
 
 ```bash
-git tag v0.15.0 && git push origin v0.15.0
+git tag v0.16.0 && git push origin v0.16.0
 ```
 
 Marketplace installs pull from `main`, so the tag is for traceability, not
@@ -181,7 +181,7 @@ files are fine. A project that is not a git repository gets a warning to
 copy the folder first. Then check every diagram:
 
 ```bash
-node scripts/check-diagrams.mjs http://localhost:5173/  # labels ≥ 13px at 360–1100px
+node plugins/moonshine/scripts/check-diagrams.mjs http://localhost:5173/ --strict  # labels ≥ 13px at 360–1440px, no overlaps or clipped text
 ```
 
 The script needs `playwright-core` (set `PLAYWRIGHT_CORE` to an install if
@@ -209,11 +209,12 @@ plugins/moonshine/
   template/             the runnable still project (see below)
   scripts/              suggest.mjs (leave in-page suggestions),
                         thumbnail.mjs (an article's thumbnail from its hero figure),
+                        check-diagrams.mjs (label sizes, overlaps and crossings at phone to desktop widths),
                         upgrade-still.mjs (bring a project up to the template)
 .agents/plugins.json    Antigravity workspace plugin discovery for this repo
 docs/                   published example articles (GitHub Pages)
 examples/               source-backed example projects (moonshine-guide, os-taxonomy-map)
-scripts/                publish-example.sh, check-diagrams.mjs
+scripts/                publish-example.sh
 ```
 
 Skill behavior lives in the markdown files; runtime behavior lives in the

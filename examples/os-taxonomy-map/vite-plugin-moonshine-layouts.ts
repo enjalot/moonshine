@@ -39,6 +39,17 @@ export default function moonshineLayoutsPlugin(): Plugin {
       mode: config.mode,
       logLevel: 'error',
       appType: 'custom',
+      // `vite.config.ts` sets `server.watch = { useFsEvents: false }`, and
+      // Vite's mergeConfig skips `null`, so clear `watch` in configResolved
+      // so this short-lived SSR server opens zero file watchers during build.
+      plugins: [
+        {
+          name: 'moonshine-bake-no-watch',
+          configResolved(c) {
+            ;(c.server as { watch: null }).watch = null
+          },
+        },
+      ],
       server: { middlewareMode: true, hmr: false, ws: false, watch: null },
       optimizeDeps: { noDiscovery: true, include: [] },
     })
