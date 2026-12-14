@@ -7,8 +7,8 @@ tags:
 
 A diagram in a still article is a short spec in a figure file: the nodes,
 the links between them, and the groups they sit in. The author arranges
-it in the browser. During `npm run dev`, **edit diagram** under any figure
-here opens the editor; everything on this page can be changed there and
+it in the browser. During `npm run dev`, hover any figure here and the edit button at its
+bottom right opens the editor; everything on this page can be changed there and
 saved, including switching between **Column** and **Wide** widths with live
 boundary guides on the canvas.
 

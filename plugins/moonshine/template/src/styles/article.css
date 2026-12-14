@@ -566,32 +566,52 @@
    `npm run dev`. A production build never adds the `mn-block`/`mn-edit`
    classes, so this block is inert in static exports. */
 
-/* A whisper of an affordance on plain hover (dev only — the mn-block
-   class is never added in static builds): a faint left rule says "this
-   block can be edited" without suggesting a click does anything yet.
-   Innermost block only, mirroring the armed rule below. */
+/* That a block can be edited is said quietly (dev only: the mn-block class
+   is never added in static builds): on plain hover a hairline appears in
+   the left margin, clear of the text. Holding Cmd/Ctrl ("armed") turns the
+   hairline to the accent and lays a soft tint behind the block, so what a
+   click will open is unmistakable, and the page reads as normal prose the
+   rest of the time. Innermost block only: :hover also matches ancestors
+   (the ul around a hovered li), but the click opens the innermost block. */
 .mn-block {
-  /* Anchors the absolutely-positioned unaddressed-comment badge. */
+  /* Anchors the hairline and the unaddressed-comment badge. */
   position: relative;
-  border-radius: 4px;
-  transition: background 0.12s, box-shadow 0.12s;
+  border-radius: 3px;
+  transition: background 0.15s, box-shadow 0.15s;
 }
-.mn-block:hover:not(:has(.mn-block:hover)) {
-  box-shadow: -0.6rem 0 0 0 var(--border);
+.mn-block::before {
+  content: '';
+  position: absolute;
+  left: -0.85rem;
+  top: 0.2em;
+  bottom: 0.2em;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--text-2);
+  opacity: 0;
+  transition: opacity 0.15s, background 0.15s;
+  pointer-events: none;
 }
-
-/* Reveal block boundaries only while Cmd/Ctrl is held ("armed"), so the
-   page reads as normal prose until the author signals intent to edit. */
+.mn-block:hover:not(:has(.mn-block:hover))::before {
+  opacity: 0.3;
+}
 .mn-block-armed {
   cursor: pointer;
 }
-/* Highlight only the innermost armed block under the cursor — :hover also
-   matches ancestors (the ul around a hovered li), but the click opens the
-   innermost block, so the outline should agree with what will happen. */
 .mn-block-armed:hover:not(:has(.mn-block-armed:hover)) {
   background: var(--accent-light);
-  /* A left rule marks where this editable block begins and ends. */
-  box-shadow: -0.6rem 0 0 0 var(--accent), inset 0.15rem 0 0 0 var(--accent);
+  /* The tint reaches a little past the text on every side. */
+  box-shadow: 0 0 0 0.3rem var(--accent-light);
+}
+.mn-block-armed:hover:not(:has(.mn-block-armed:hover))::before {
+  background: var(--accent);
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn-block,
+  .mn-block::before {
+    transition: none;
+  }
 }
 
 /* Badge in the right margin of a block that has unaddressed comments.
@@ -745,10 +765,17 @@
 /* Touch editing (dev only; see lib/touchHold.ts) ---------------------- */
 
 /* The block a touch-and-hold took, shown as hover shows it for a mouse. */
-.mn-block[data-held],
-.mn-editable-figure[data-held] {
+.mn-block[data-held] {
   background: var(--accent-light);
-  box-shadow: -0.6rem 0 0 0 var(--accent), inset 0.15rem 0 0 0 var(--accent);
+  box-shadow: 0 0 0 0.3rem var(--accent-light);
+}
+.mn-block[data-held]::before {
+  background: var(--accent);
+  opacity: 1;
+}
+.mn-editable-figure[data-held] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-light);
 }
 
 @media (pointer: coarse) {
@@ -803,7 +830,7 @@
   }
 }
 
-/* Dev-only edit chrome: hint pill, undo toast, draft recovery -------- */
+/* Dev-only edit chrome: the corner pill, undo toast, draft recovery --- */
 
 .mn-chrome {
   font-family: var(--heading-font);
@@ -811,7 +838,6 @@
   color: var(--text-2);
 }
 
-.mn-hint-pill,
 .mn-undo-toast {
   position: fixed;
   right: 1rem;
@@ -826,43 +852,8 @@
   z-index: 40;
 }
 
-.mn-hint-pill {
-  bottom: 1rem;
-}
-
-.mn-hint-pill kbd {
-  font-family: var(--mono-font);
-  font-size: 0.75em;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  padding: 0 0.25em;
-  background: var(--bg);
-}
-
-.mn-hint-pill button {
-  font: inherit;
-  border: none;
-  background: none;
-  color: var(--text-2);
-  cursor: pointer;
-  padding: 0 0.1rem;
-  line-height: 1;
-}
-
-/* On a phone the hint wraps to two lines: it keeps to the window, and the
-   HUD above it moves up to clear it. */
-@media (max-width: 560px) {
-  .mn-hint-pill {
-    left: 1rem;
-    border-radius: 14px;
-  }
-  body:has(.mn-hint-pill) .mn-hud {
-    bottom: 4.4rem;
-  }
-}
-
-/* Bottom-center so it never stacks with the hint pill or the HUD, which
-   both live in the bottom-right corner. */
+/* Bottom-center, so it never stacks with the pill in the bottom-right
+   corner. */
 .mn-undo-toast {
   bottom: 1rem;
   right: auto;
@@ -2074,39 +2065,7 @@
   top: 0.4rem;
 }
 
-.mn-diagram-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  font-family: var(--heading-font);
-  font-size: 0.75rem;
-  color: var(--text-2);
-  background: var(--bg);
-  border: 1px dashed var(--border);
-  border-radius: 6px;
-  margin-top: 0.5rem;
-  padding: 0.35rem 0.6rem;
-}
-
-.mn-diagram-bar button {
-  font: inherit;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text);
-  border-radius: 4px;
-  padding: 0.1rem 0.6rem;
-  cursor: pointer;
-}
-
-.mn-diagram-bar .mn-diagram-bar-delete {
-  margin-left: auto;
-  color: var(--text-2);
-}
-.mn-diagram-bar .mn-diagram-bar-delete:hover {
-  color: var(--error);
-  border-color: var(--error);
-}
-/* Figure-level controls in the Cmd-click panel: wide toggle, delete. */
+/* Figure-level controls in the parameter panel: the wide toggle. */
 .mn-figure-controls {
   display: inline-flex;
   gap: 0.3rem;
@@ -2116,35 +2075,104 @@
   background: var(--accent);
   border-color: var(--accent);
 }
-.mn-figure-controls .mn-figure-delete:hover {
+/* Dev-only: every figure's edit and delete buttons, at the bottom right of
+   the picture and tucked toward the card's corner so they cover as little
+   of it as possible. They appear when the pointer is on the figure, stay
+   while the parameter panel is open, and are always there (dimmed) where
+   nothing hovers. The parameter panel opens right under them, so its
+   close button is where the pointer already is. */
+.mn-figure-stage {
+  position: relative;
+}
+.mn-figure-tools {
+  position: absolute;
+  right: -0.9rem;
+  bottom: -0.5rem;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.mn-editable-figure:hover .mn-figure-tools,
+.mn-figure-tools:focus-within,
+.mn-figure-tools[data-open] {
+  opacity: 1;
+}
+@media (hover: none) {
+  .mn-figure-tools {
+    opacity: 0.7;
+  }
+}
+.mn-figure-tools > button {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  color: var(--text-2);
+  background: var(--fig-bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  cursor: pointer;
+  transition: color 0.12s, border-color 0.12s;
+}
+.mn-figure-tools svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mn-figure-tools > button:hover,
+.mn-figure-tools > button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.mn-figure-tools > .mn-figure-tools-delete:hover {
   color: var(--error);
   border-color: var(--error);
 }
-.mn-diagram-bar button:first-of-type {
-  border-color: var(--accent);
-  color: var(--accent);
+/* What a diagram has to say about its state, beside its buttons. */
+.mn-figure-note {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-right: 0.2rem;
+  padding: 0.2rem 0.55rem;
+  font-family: var(--heading-font);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--text-2);
+  background: var(--fig-bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
 }
-
-/* Dev-only hint that a figure has an edit affordance: a faint pencil
-   fades in on hover, top-right. Distinct from the term-highlight states
-   (.figure-hovered/.figure-pinned), which color the border instead. */
+.mn-figure-note button {
+  font: inherit;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+@media (pointer: coarse) {
+  .mn-figure-tools > button {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}
+@media (max-width: 640px) {
+  /* The card's padding is thinner here. */
+  .mn-figure-tools {
+    right: -0.5rem;
+  }
+}
 .mn-editable-figure {
   position: relative;
-}
-.mn-editable-figure::after {
-  content: '✎';
-  position: absolute;
-  top: 0.4rem;
-  right: 0.6rem;
-  font-family: var(--heading-font);
-  font-size: 0.8rem;
-  color: var(--text-2);
-  opacity: 0;
-  transition: opacity 0.15s;
-  pointer-events: none;
-}
-.mn-editable-figure:hover::after {
-  opacity: 0.45;
 }
 
 /* Block reordering (dev only): up/down buttons in the editor + knob
@@ -2352,12 +2380,12 @@ body.mn-reordering {
   cursor: default;
 }
 
-/* The authorship HUD: a collapsible status panel pinned bottom-right,
-   raised above the edit-hint pill (which sits at bottom: 1rem). */
+/* The authorship HUD: the one pill in the bottom-right corner, and the
+   panel it opens. */
 .mn-hud {
   position: fixed;
   right: 1rem;
-  bottom: 3.2rem;
+  bottom: 1rem;
   width: min(26rem, calc(100vw - 2rem));
   display: flex;
   flex-direction: column;
@@ -2613,12 +2641,107 @@ body.mn-reordering {
 .mn-sg-in.is-block > .mn-sg-rail.is-below {
   margin-bottom: 0;
 }
-.mn-hud-row {
+/* One pill, in segments: suggestions, agent status, editing help. */
+.mn-hud-pill {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.4rem;
+  align-items: stretch;
   max-width: 100%;
+  background: var(--fig-bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+.mn-hud-seg {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--text-2);
+  background: none;
+  border: 0;
+  padding: 0.38rem 0.8rem;
+  cursor: pointer;
+}
+.mn-hud-seg:hover {
+  color: var(--text);
+}
+.mn-hud-pill > * + * {
+  border-left: 1px solid var(--border);
+}
+.mn-hud-pill > :first-child,
+.mn-hud-pill > :first-child .mn-hud-seg {
+  border-top-left-radius: 999px;
+  border-bottom-left-radius: 999px;
+}
+.mn-hud-pill > :last-child,
+.mn-hud-pill > :last-child .mn-hud-seg {
+  border-top-right-radius: 999px;
+  border-bottom-right-radius: 999px;
+}
+/* The "?" and what it says. */
+.mn-hud-help {
+  position: relative;
+  display: flex;
+}
+.mn-hud-help-button {
+  font-weight: 600;
+  padding-left: 0.75rem;
+  padding-right: 0.8rem;
+}
+.mn-hud-tip {
+  position: absolute;
+  right: -1px;
+  bottom: calc(100% + 0.6rem);
+  width: max-content;
+  max-width: min(21rem, calc(100vw - 2rem));
+  padding: 0.7rem 0.9rem 0.75rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text-2);
+  background: var(--fig-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition: opacity 0.14s, transform 0.14s, visibility 0s 0.14s;
+}
+.mn-hud-help:hover .mn-hud-tip,
+.mn-hud-help:focus-within .mn-hud-tip,
+.mn-hud-help[data-open] .mn-hud-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+.mn-hud-tip strong {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--text);
+}
+.mn-hud-tip ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mn-hud-tip li + li {
+  margin-top: 0.3rem;
+}
+.mn-hud-tip kbd {
+  font-family: var(--mono-font);
+  font-size: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 0 0.3em;
+  background: var(--bg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn-hud-tip {
+    transition: none;
+  }
 }
 .mn-hud-switch {
   position: relative;
@@ -2668,21 +2791,7 @@ body.mn-reordering {
 }
 
 .mn-hud-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: auto;
   max-width: 100%;
-  box-sizing: border-box;
-  font: inherit;
-  font-size: 0.8rem;
-  color: var(--text-2);
-  background: var(--fig-bg);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 0.35rem 0.9rem;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-  cursor: pointer;
 }
 .mn-dot {
   width: 0.55rem;

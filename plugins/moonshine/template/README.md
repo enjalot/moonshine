@@ -36,7 +36,9 @@ During `npm run dev` the rendered article is an editing surface:
   raw markdown in place. **Cmd/Ctrl+Enter** or the **✓** button saves;
   **Esc** cancels. After a body save, a transient **Undo** toast can
   restore the previous text.
-- **Cmd/Ctrl+click a figure** to open the knob panel: sliders,
+- **Hover a figure** for its edit and delete buttons, at the bottom
+  right. Edit (or **Cmd/Ctrl+click the figure**) opens the knob panel, or
+  the diagram editor on a diagram. The knob panel has sliders,
   checkboxes, and text inputs generated from the figure's registered
   `DEFAULTS`. Changes apply live; **Save to markdown** writes the
   values into the directive's attributes (only the ones that differ

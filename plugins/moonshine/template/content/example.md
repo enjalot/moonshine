@@ -55,8 +55,8 @@ Each step is a small loop of computation:
 :::figure{id=flow-diagram}
 One iteration of gradient descent as a small data flow: parameters in,
 loss and gradient computed, parameters updated. Repeat. The figure file
-declares only the nodes and edges; during `npm run dev`, click **edit diagram** to
-position them, pick edge sides, add notes, and crop the frame. Readers get
+declares only the nodes and edges; during `npm run dev`, hover the diagram and click the edit button at its
+bottom right to position them, pick edge sides, add notes, and crop the frame. Readers get
 the live diagram with that arrangement.
 :::
 

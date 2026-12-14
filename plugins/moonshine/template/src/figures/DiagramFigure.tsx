@@ -106,52 +106,57 @@ export default function DiagramFigure({ figureId, spec: specProp, nodes: legacyN
   const unarranged = placement ? Object.values(placement.nodes).filter((n) => n.unarranged).length : 0
   const empty = spec.nodes.length === 0
 
+  // Dev only: the figure's edit button (Figure.tsx) opens the diagram
+  // editor, and shows beside it what the author should know about this
+  // diagram's state.
+  const structureEdited = Boolean(!authored && saved?.spec && codeSpec)
+  const setEditor = fig?.setEditor
+  useEffect(() => {
+    if (!EDIT_ENABLED || !DiagramArrange || !setEditor) return
+    const notes = [
+      unarranged > 0 && `${unarranged} node${unarranged > 1 ? 's' : ''} placed automatically`,
+      legacy && 'old diagram API (run upgrade-still.mjs)',
+      structureEdited && (drifted ? 'figure code changed since the browser edits (not shown)' : 'structure edited in the browser'),
+    ].filter(Boolean)
+    setEditor({
+      edit: () => setArranging(true),
+      note:
+        notes.length || drifted ? (
+          <>
+            {notes.join(' · ')}
+            {drifted && saved && (
+              <button type="button" onClick={() => void restoreCodeSpec(saved)}>
+                use code version
+              </button>
+            )}
+          </>
+        ) : undefined,
+    })
+    return () => setEditor(null)
+  }, [setEditor, unarranged, legacy, structureEdited, drifted, saved])
+
   return (
     <div className="mn-diagram" ref={boxRef}>
       {empty ? (
-        EDIT_ENABLED && <p className="mn-diagram-empty">An empty diagram. Click “edit diagram” to add boxes.</p>
+        EDIT_ENABLED && <p className="mn-diagram-empty">An empty diagram. Use the edit button at its bottom right to add boxes.</p>
       ) : placement ? (
         <ReaderSvg figureId={figureId} spec={spec} placement={placement} baked={baked} activePart={activePart} />
       ) : (
         <div className="mn-diagram-loading" />
       )}
-      {EDIT_ENABLED && DiagramArrange && (
-        <div className="mn-diagram-bar">
-          {unarranged > 0 && (
-            <span>
-              {unarranged} node{unarranged > 1 ? 's' : ''} placed automatically
-            </span>
-          )}
-          {legacy && <span title="Run scripts/upgrade-still.mjs from the moonshine plugin">old diagram API</span>}
-          {!authored && saved?.spec && codeSpec && (
-            <span title={`The structure was edited in the browser and is saved in content/figures/${figureId}.json; the spec in the figure code is not used.`}>
-              {drifted ? 'figure code changed since the browser edits (not shown)' : 'structure edited in the browser'}
-            </span>
-          )}
-          {drifted && saved && <button type="button" onClick={() => void restoreCodeSpec(saved)}>use code version</button>}
-          <button type="button" onClick={() => setArranging(true)}>
-            edit diagram
-          </button>
-          {fig && (
-            <button type="button" className="mn-diagram-bar-delete" onClick={() => void fig.remove()}>
-              delete
-            </button>
-          )}
-          {arranging && placement && (
-            <Suspense fallback={<span>loading editor…</span>}>
-              <DiagramArrange
-                figureId={figureId}
-                spec={spec}
-                baked={baked}
-                placement={placement}
-                authored={authored || Boolean(saved?.spec)}
-                codeSpec={codeSpec}
-                layout={figureLayout(boxRef.current, fig)}
-                onClose={() => setArranging(false)}
-              />
-            </Suspense>
-          )}
-        </div>
+      {EDIT_ENABLED && DiagramArrange && arranging && placement && (
+        <Suspense fallback={null}>
+          <DiagramArrange
+            figureId={figureId}
+            spec={spec}
+            baked={baked}
+            placement={placement}
+            authored={authored || Boolean(saved?.spec)}
+            codeSpec={codeSpec}
+            layout={figureLayout(boxRef.current, fig)}
+            onClose={() => setArranging(false)}
+          />
+        </Suspense>
       )}
     </div>
   )

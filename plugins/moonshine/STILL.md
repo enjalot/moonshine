@@ -181,7 +181,8 @@ template/
       EditableBlock.tsx      ← per-block edit affordance (dev only)
       EditableField.tsx      ← title/lede frontmatter editing (dev only)
       SourceEditor.tsx       ← the raw-markdown textarea (dev only)
-      EditChrome.tsx         ← pill, undo toast, draft banner, HUD mount
+      EditChrome.tsx         ← undo toast, draft banner, HUD mount
+      EditHelp.tsx           ← the "?" in the corner pill: the editing gestures
       BlockReorderLayer.tsx  ← Cmd-drag block reordering (dev only)
       InsertLayer.tsx        ← the "+" between blocks: text, diagram, image (dev only)
       AuthorshipHUD.tsx      ← feedback status + listener controls (dev only)
@@ -314,8 +315,9 @@ go in `src/figures/lib/` so the figures can't drift apart.
 
 Register the `DEFAULTS` const in the figure's registry entry
 (`defaults: lossLandscapeDefaults`) and the author gets a third tweak
-surface for free: **Cmd/Ctrl+click the figure** during `npm run dev`
-opens a panel of controls generated from the DEFAULTS types — slider +
+surface for free: the edit button at the figure's bottom right (it
+appears on hover, beside delete; **Cmd/Ctrl+click the figure** does the
+same) during `npm run dev` opens a panel of controls generated from the DEFAULTS types — slider +
 number input for numbers, checkbox for booleans, text for strings.
 Changes apply to the live figure immediately; **Save to markdown**
 rewrites the directive's attributes in the `.md` (through the same
@@ -489,8 +491,9 @@ generated code is bad at it. The template splits a diagram in two:
   these plus multi-row phases, auto-wrapping, aligned comparisons,
   branching flows, and dense routing (`src/figures/DiagramGallery.tsx`).
 
-- **Author-owned arrangement.** In `npm run dev`, **edit diagram**
-  under the diagram opens a full-screen editor built on direct
+- **Author-owned arrangement.** In `npm run dev`, the edit button at the
+  diagram's bottom right (it and a delete button appear on hover, as on
+  every figure) opens a full-screen editor built on direct
   manipulation, drawn by Dragology like the reader's diagram: drag boxes
   (8px grid, alignment guides; dropped inside a group's box, a box joins
   the group, dragged out it leaves, and the group grows to take it in as
@@ -616,7 +619,7 @@ a **+**, notebook-style. It inserts, at that spot in the markdown:
   Diagrams). Save writes `figures/diagram-N.json` (spec and arrangement
   together) and inserts `:::figure{id=diagram-N kind=diagram}`.
   `kind=diagram` is a built-in figure (`src/figures/builtin.ts`): no
-  registry entry or figure file. **edit diagram** under it re-opens the
+  registry entry or figure file. Its edit button re-opens the
   editor. Readers get the same live diagram, readability floor
   included, as any `DiagramFigure`.
 - **Image**: uploads to `public/media/` through
@@ -688,8 +691,9 @@ MDX — MDX would re-bundle the whole article on any prose change.
 During `npm run dev` the author can edit prose directly in the rendered
 page — no jumping back to the `.md` file for small wording changes.
 
-- **Hold Cmd/Ctrl** to reveal editable block boundaries (a left rule
-  appears on hover).
+- **Hover a block** and a hairline appears in the left margin: it can be
+  edited. **Hold Cmd/Ctrl** and the block under the pointer is tinted,
+  with the hairline in the accent colour: that is what a click will open.
 - **Cmd/Ctrl+click a block** (paragraph, heading, list, blockquote, or
   the title/lede) to open it. The rendered block is swapped for a
   textarea showing its *raw markdown* — directives like
@@ -709,7 +713,7 @@ page — no jumping back to the `.md` file for small wording changes.
   before moving.
 - **On a tablet or phone** there is no modifier key, so a touch held in
   place stands in for it: **touch and hold a block** (about half a second,
-  until its left rule appears) and lift to open it; **keep holding and
+  until it is tinted) and lift to open it; **keep holding and
   drag** to reorder; **touch and hold a figure** for its knob panel; **tap
   between two blocks** to show the "+". The editor's **×** button cancels.
   Text in the page cannot be selected by touch during `npm run dev`,
@@ -717,7 +721,9 @@ page — no jumping back to the `.md` file for small wording changes.
   on empty canvas moves the view and two fingers pinch to zoom; rename and
   delete from the bar above a selected box. Published articles are
   unaffected.
-- A dismissable pill in the corner teaches the gesture; after each body
+- One pill sits in the bottom-right corner: the agent's status, the
+  suggestions switch when there are any, and a **?** whose tooltip lists
+  these gestures. After each body
   save a transient **Undo** toast can restore the previous text (through
   the same conflict-checked save path). Title/lede and figure-layout
   saves aren't covered by the toast — the git history is their undo.
