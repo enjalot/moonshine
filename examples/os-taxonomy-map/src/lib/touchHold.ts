@@ -30,7 +30,7 @@ export const touchHold = { active: false }
 export const coarsePointer = () =>
   typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches
 
-const SKIP = 'input, textarea, select, button, label, summary, [contenteditable], .mn-chrome, .mn-edit, .mn-knobs, .mn-diagram-arrange, .mn-diagram-bar, .mn-figure-controls'
+const SKIP = 'input, textarea, select, button, label, summary, [contenteditable], .mn-chrome, .mn-edit, .mn-knobs, .mn-diagram-arrange, .mn-figure-tools, .mn-figure-controls'
 
 function holdable(target: Element): boolean {
   if (!target.closest('.article')) return false

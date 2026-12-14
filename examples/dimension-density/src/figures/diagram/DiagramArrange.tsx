@@ -849,8 +849,11 @@ function Arrange({ figureId, spec: specProp, baked, placement, authored, codeSpe
     } else if (mod || e.altKey) {
       return
     } else if (e.key === 'Escape') {
+      // Esc backs out one step at a time: the tool, the selection, then
+      // the editor (asking first if there are unsaved changes).
       if (tool !== 'select') setTool('select')
-      else clearSelection()
+      else if (sel.length || selEdge !== null) clearSelection()
+      else cancel()
     } else if (e.key === 'Backspace' || e.key === 'Delete') {
       e.preventDefault()
       deleteSelection()
@@ -1799,12 +1802,10 @@ function Arrange({ figureId, spec: specProp, baked, placement, authored, codeSpe
         <span style={{ flex: 1 }} />
         <IconButton label="Undo (⌘Z)" onClick={() => restore(undo.current, redo.current)} d="M5 4L2 7l3 3M2 7h8a4 4 0 010 8H8" />
         <IconButton label="Redo (⇧⌘Z)" onClick={() => restore(redo.current, undo.current)} d="M11 4l3 3-3 3M14 7H6a4 4 0 000 8h2" />
-        <button type="button" onClick={cancel} disabled={busy}>
-          Cancel
-        </button>
         <button type="button" className="primary" onClick={() => void save()} disabled={busy} title="⌘S">
           {busy ? 'Saving…' : 'Save'}
         </button>
+        <IconButton label="Close without saving (esc)" onClick={cancel} d="M4 4l8 8M12 4l-8 8" />
       </div>
       <div
         ref={canvasRef}
