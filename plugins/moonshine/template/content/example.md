@@ -7,7 +7,8 @@ tags:
 ---
 
 The loss landscape has hills and valleys. Most learning algorithms find
-their way downhill by following the local slope, one step at a time.
+their way downhill by following the local slope, one step at a
+time:cite[cauchy1847].
 
 :::figure{id=loss-landscape lr=0.12}
 ### Descending a two-well surface
@@ -93,3 +94,14 @@ During `npm run dev`, hovering the gap between two blocks shows a **+**.
 It adds a paragraph, a diagram (boxes and arrows you build in the same
 editor as the one above), or an uploaded image right there in the
 markdown, and 💬 on the new block asks the agent to adjust it.
+
+Sources are cited by key. The optimizers in the table above are plain
+stochastic gradient descent:cite[robbins1951], momentum:cite[polyak1964]
+and Adam:cite[kingma2014]: write `:cite[polyak1964]` in the prose, put the
+work in `content/references.json`, and the numbers, the hover preview and
+the reference list at the end of the page follow. An aside that is not a
+source is a footnote[^aside], written the usual markdown way.
+
+[^aside]: Like this one. Footnotes get the same hover preview as
+    citations, and are listed under their own heading before the
+    references.

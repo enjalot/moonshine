@@ -504,6 +504,176 @@
   }
 }
 
+/* Notes and citations ---------------------------------------------------
+   Two kinds of superscript. A footnote (`[^key]` in the markdown) is a
+   small chip; a citation (`:cite[key]`) is a bracketed number. Both show
+   what they point at on hover (NotePopover) and both link to their entry
+   at the end of the article: GFM's footnote list, then the reference list
+   the template writes from what was cited. */
+
+.article sup:has(a[data-footnote-ref]),
+.mn-cite {
+  line-height: 0;
+  vertical-align: super;
+  font-family: var(--heading-font);
+  font-size: 0.72em;
+  margin-left: 0.08em;
+  white-space: nowrap;
+}
+.article a[data-footnote-ref] {
+  display: inline-block;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--accent);
+  text-decoration: none;
+  padding: 0.06em 0.34em;
+  border-radius: 3px;
+  background: var(--accent-light);
+  transition: background 0.14s, color 0.14s;
+}
+.article a[data-footnote-ref]:hover,
+.article a[data-footnote-ref]:focus-visible {
+  background: var(--accent);
+  color: var(--on-accent);
+  outline: none;
+}
+.article .mn-cite a {
+  color: var(--accent);
+  text-decoration: none;
+  padding: 0 0.06em;
+  border-radius: 2px;
+}
+.article .mn-cite a::before {
+  content: '[';
+}
+.article .mn-cite a::after {
+  content: ']';
+}
+.article .mn-cite a:hover,
+.article .mn-cite a:focus-visible {
+  background: var(--accent-light);
+  outline: none;
+}
+/* A key with no entry in content/references.json. */
+.mn-cite-missing {
+  font-family: var(--mono-font);
+  color: var(--error);
+  background: var(--error-bg);
+  border-radius: 2px;
+  padding: 0 0.25em;
+}
+
+.article section[data-footnotes],
+.mn-references {
+  margin-top: 3.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+  font-family: var(--heading-font);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+/* Both lists on one page: the second sits closer to the first. */
+.article section[data-footnotes] + .mn-references {
+  margin-top: 2rem;
+}
+/* GFM hides its "Footnotes" heading from sight; an article shows it. */
+.article section[data-footnotes] #footnote-label,
+.article .mn-references h2 {
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  overflow: visible !important;
+  clip: auto !important;
+  font-family: var(--heading-font);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text);
+  margin: 0 0 0.85rem;
+}
+.article section[data-footnotes] ol,
+.mn-references ol {
+  margin: 0;
+  padding-left: 1.4rem;
+}
+.article section[data-footnotes] li,
+.mn-references li {
+  margin: 0 0 0.55rem;
+  padding: 0.15rem 0.35rem;
+  border-radius: 4px;
+  scroll-margin-top: 2rem;
+}
+.article section[data-footnotes] li:target,
+.mn-references li:target {
+  background: var(--accent-light);
+  color: var(--text);
+}
+.article section[data-footnotes] li p {
+  margin: 0;
+}
+.article section[data-footnotes] a[data-footnote-backref] {
+  margin-left: 0.35rem;
+  text-decoration: none;
+  color: var(--text-2);
+  font-size: 0.85em;
+}
+.article section[data-footnotes] a[data-footnote-backref]:hover {
+  color: var(--accent);
+}
+.mn-references-note {
+  opacity: 0.85;
+}
+
+/* The preview. Fixed to the window and drawn in <body>. */
+.mn-note-pop {
+  position: fixed;
+  z-index: 60;
+  width: min(370px, calc(100vw - 2rem));
+  padding: 0.65rem 0.8rem 0.7rem;
+  background: var(--fig-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+  font-family: var(--heading-font);
+  font-size: 0.84rem;
+  line-height: 1.48;
+  color: var(--text);
+  transform: translate(-50%, 0);
+}
+.mn-note-pop.is-above {
+  transform: translate(-50%, -100%);
+}
+.mn-note-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+  font-size: 0.78rem;
+  color: var(--text-2);
+}
+.mn-note-pop-num {
+  font-weight: 600;
+  color: var(--text);
+}
+.mn-note-pop-jump {
+  color: var(--text-2);
+  text-decoration: none;
+}
+.mn-note-pop-jump:hover {
+  color: var(--accent);
+}
+.mn-note-pop-body a {
+  color: var(--accent);
+}
+.mn-note-pop-body p {
+  margin: 0;
+}
+.mn-note-pop-body code {
+  font-size: 0.84em;
+}
+
 /* Footer ------------------------------------------------------------- */
 
 .article-footer {

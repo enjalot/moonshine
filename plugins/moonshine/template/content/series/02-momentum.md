@@ -10,7 +10,7 @@ thumbnail: media/thumbs/series-02-momentum.png
 
 Momentum is gradient descent plus inertia. Each update carries forward
 a fraction of the previous update, like a ball rolling down the
-surface.
+surface:cite[polyak1964].
 
 :::figure{id=loss-landscape}
 The same surface, now with a starting point you can drag to move. The

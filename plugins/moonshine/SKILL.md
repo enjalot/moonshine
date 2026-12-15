@@ -114,9 +114,10 @@ Build the remaining sections, following the structure from Phase 2. After each m
 4. Look at each figure at two widths, about 360px and about 1100px, in light and dark (`prefers-color-scheme`). At 360px: no text under 13px, no horizontal page scroll, and a one-finger swipe that starts on a figure still scrolls the page. See "Phones and touch" in `VISUALS.md`.
 5. Check each figure against the Pedagogy principles: something interesting is visible before any interaction, defaults make the phenomenon dramatically visible, nothing is blank or waiting for a click. For anything that runs (a simulation, a training loop, an animation), one screenshot is not enough: look again after about 2, 10 and 30 seconds. Sand that never falls looks fine in the first frame.
 6. Give every article a thumbnail derived from its hero figure: a screenshot of the figure, or a stylized drawing of it. It is what a series index, the landing page and a link preview show for the article, so a series whose cards are text only is not finished. `scripts/thumbnail.mjs` takes the screenshot; `STILL.md` "Thumbnails" and `ARTICLE.md` "Thumbnails" say where it goes and when to draw one instead.
-7. Run the Honest Figures pass (see Pedagogy): for every number, named example, "watch it do X" sentence and caption claim, find the line of code, the row of data or the screenshot that makes it true.
+7. Check the sources. Every claim that rests on someone else's work (a finding, a method, a dataset, a number the article did not compute) carries a citation at the sentence that makes it, and every entry was checked against the source, not written from memory. Still: `:cite[key]` and `content/references.json` (`STILL.md` "Citations and Notes"). Shine: `ARTICLE.md` "Citations and Notes".
+8. Run the Honest Figures pass (see Pedagogy): for every number, named example, "watch it do X" sentence and caption claim, find the line of code, the row of data or the screenshot that makes it true.
 
-If no browser is available, say so in the delivery message and list which of steps 3 to 7 were not done. Do not report them as checked.
+If no browser is available, say so in the delivery message and list which of steps 3 to 8 were not done. Do not report them as checked.
 
 ### Output
 

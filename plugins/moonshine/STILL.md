@@ -29,6 +29,7 @@ palette from `SKILL.md` and `EDITORIAL.md`. Only the rendering substrate differs
 | Need | Jump to |
 |---|---|
 | Markdown grammar & term links | [The Three Directives](#the-three-directives), [Interaction Model](#interaction-model-hover-and-click) |
+| Citing sources, footnotes | [Citations and Notes](#citations-and-notes) |
 | Template directory map | [File Layout](#file-layout) |
 | Adding figures, `DEFAULTS`, knob panel | [How a Figure Gets Added](#how-a-figure-gets-added), [Recommended Visualization Libraries](#recommended-visualization-libraries) |
 | System & process diagrams | [Diagrams](#diagrams) (plus `../diagram/SKILL.md`) |
@@ -151,6 +152,68 @@ When designing a figure, pick part-ids that read naturally in prose:
 One constraint: figure ids must not contain `.` — the first dot in a
 `to=` reference separates the figure id from the part id.
 
+## Citations and Notes
+
+Two kinds of superscript, both standard in every still article.
+
+**A citation names a source.** Write the key where the claim is, and put
+the work in `content/references.json`:
+
+```markdown
+Momentum carries a fraction of the last update forward:cite[polyak1964].
+Two at once: :cite[polyak1964;kingma2014].
+```
+
+```json
+{
+  "polyak1964": {
+    "authors": "Boris T. Polyak",
+    "title": "Some methods of speeding up the convergence of iteration methods",
+    "venue": "USSR Computational Mathematics and Mathematical Physics 4(5)",
+    "year": 1964,
+    "url": "https://doi.org/10.1016/0041-5553(64)90137-5",
+    "note": "optional: which section, or what it shows"
+  }
+}
+```
+
+Only `title` is required. The template does the rest: bracketed numbers
+in order of first appearance, a hover preview of the entry (it stays
+while the pointer is on it, so its link can be followed), and a
+**References** list at the end of the article holding only the works
+that were cited, in number order. A key with no entry shows in red on
+the page during `npm run dev` and fails `npm run build` by name.
+
+**A footnote is an aside.** Plain GFM, no file:
+
+```markdown
+The floor is 13px[^floor].
+
+[^floor]: Measured from the rendered label, after the figure's scaling.
+```
+
+Footnotes get the same hover preview and are listed under **Footnotes**,
+before the references.
+
+When to use which, and when to use neither:
+
+- Someone else's finding, method, dataset or number: **cite it**, at the
+  sentence that leans on it. A number the article computes itself is
+  shown by a figure or a table, and needs no citation.
+- Detail a careful reader may want and most will skip (a caveat, a
+  derivation, where a number came from in the project's own data): a
+  **footnote**.
+- A link the reader should follow now (a tool, a demo, the dataset's
+  page) stays an ordinary inline link.
+- A "Further reading" list of uncited works is prose under its own
+  heading. The reference list is only what the article cites.
+
+Use a real, checked entry for every key: the title, authors, venue and
+year from the source itself, and a URL that resolves (a DOI or arXiv
+link where there is one). An entry made from memory is a fabricated
+citation; if the source cannot be checked, say so and leave the claim
+uncited or cut it.
+
 ## File Layout
 
 ```
@@ -173,6 +236,9 @@ template/
       Article.tsx            ← renders one article
       SeriesIndex.tsx        ← renders the cards list (with thumbnails)
       SeriesNav.tsx          ← series line above an article's title
+      Cite.tsx               ← `:cite[key]`: a numbered link to its reference
+      References.tsx         ← the reference list, written from what was cited
+      NotePopover.tsx        ← hover preview for citations and footnotes
       Figure.tsx             ← container-directive handler + knob panel host
       FigureKnobs.tsx        ← dev-only parameter panel (DEFAULTS-driven)
       Term.tsx               ← text-directive handler
@@ -192,6 +258,7 @@ template/
       MoonshineFooter.tsx
     lib/
       directive-handler.ts   ← remark plugin: maps directives to tags
+      citations.ts           ← `:cite[key]` numbering over content/references.json
       EditContext.tsx        ← edit state + offset-splice save pipeline
       blocks.ts              ← top-level block geometry for reordering
       bakedFigures.ts        ← loads content/figures/*.json bakes
@@ -655,8 +722,9 @@ What this buys you:
   `order:`.
 - **Thumbnails.** `thumbnail:` in an article's frontmatter puts a still
   of its main figure on its index card (see "Thumbnails" below).
-- **Validation.** A typo in `series:` or a missing `title:` fails the
-  build with a clear error, not a runtime undefined.
+- **Validation.** A typo in `series:`, a missing `title:`, or a
+  `:cite[key]` with no entry in `content/references.json` fails the
+  build with a clear error (`velite --strict`), not a runtime undefined.
 - **Cross-references.** You can extend the schema to validate that
   every `:term[word]{to=foo}` references a figure id that actually
   exists. Catch typos at build time.
@@ -1013,7 +1081,8 @@ Once the outline is agreed:
    and `lib/lossSurface.ts`),
    their entries in `src/figures/registry.ts`, the demo's
    `content/figures/flow-diagram.json`, the demo thumbnails in
-   `public/media/thumbs/`, and the README sections that
+   `public/media/thumbs/`, the four demo entries in
+   `content/references.json`, and the README sections that
    describe them. Keep the infrastructure they demonstrate: `drag/`,
    `diagram/`, `DiagramFigure.tsx`, `lib/params.ts`. `npm run build`
    afterwards confirms nothing still imports them.

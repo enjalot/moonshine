@@ -167,6 +167,14 @@ Inline figures register under `inlineFigures` and render with
 on `DiagramFigure` (see `FlowDiagram.tsx`) — never Mermaid. For anything
 a reader drags, use declarative dragging: see `src/figures/drag/README.md`.
 
+## Citations and notes
+
+`:cite[key]` in the prose cites a work listed in
+`content/references.json`; the numbers, a hover preview and the
+**References** list at the end of the article are generated. `[^key]`
+is an ordinary markdown footnote, with the same hover preview. A cited
+key with no entry fails `npm run build`. The example article uses both.
+
 ## Single article vs series
 
 Both modes are wired; what's in `content/` decides. More than one
