@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { defineConfig, s } from 'velite'
 
@@ -9,6 +10,18 @@ import { defineConfig, s } from 'velite'
 // The body is exposed raw (via `s.raw()`) because react-markdown does the
 // remark/directive parsing at render time — keeping that work on the client
 // side means HMR on a content edit is one re-render, not a full rebuild.
+
+// The works an article may cite (`:cite[key]`), read fresh for each file
+// so an entry added while `npm run dev` is running counts.
+function referenceKeys(): Set<string> {
+  const file = path.resolve('content/references.json')
+  if (!existsSync(file)) return new Set()
+  try {
+    return new Set(Object.keys(JSON.parse(readFileSync(file, 'utf8'))))
+  } catch {
+    return new Set()
+  }
+}
 
 const box = s.object({ x: s.number(), y: s.number(), w: s.number(), h: s.number() })
 const side = s.enum(['top', 'right', 'bottom', 'left'])
@@ -151,6 +164,16 @@ export default defineConfig({
             .relative(path.resolve('content'), meta.path)
             .split(path.sep)
             .join('/')
+          // A citation with nothing behind it fails here, by name, and not
+          // as a stray "?" a reader finds.
+          const known = referenceKeys()
+          const prose = data.body.replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '')
+          const cited = [...prose.matchAll(/:cite\[([^\]]+)\]/g)].flatMap((m) => m[1].split(/[;,]/).map((k) => k.trim()).filter(Boolean))
+          for (const key of new Set(cited)) {
+            if (!known.has(key)) {
+              ctx.addIssue({ code: 'custom', message: `:cite[${key}] in ${rel} has no entry "${key}" in content/references.json` })
+            }
+          }
           return {
             ...data,
             path: rel,

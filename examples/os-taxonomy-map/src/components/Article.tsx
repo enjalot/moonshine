@@ -19,6 +19,9 @@ import EditableBlock from './EditableBlock'
 import EditableField from './EditableField'
 import SuggestionInline from './SuggestionInline'
 import SeriesNav from './SeriesNav'
+import Cite from './Cite'
+import References from './References'
+import NotePopover from './NotePopover'
 import EditChrome from './EditChrome'
 import BlockReorderLayer, { reorderInFlight } from './BlockReorderLayer'
 import InsertLayer from './InsertLayer'
@@ -27,6 +30,7 @@ import { EDIT_ENABLED, EditProvider, fnv1a } from '../lib/EditContext'
 import { FeedbackProvider, useFeedback } from '../lib/FeedbackContext'
 import { topLevelBlocks } from '../lib/blocks'
 import { seriesPlace } from '../lib/series'
+import { citeOrder, CiteOrderContext } from '../lib/citations'
 import { animateVerticalReorder } from '../lib/reorderTransition'
 import type { ArticleData } from '../lib/types'
 
@@ -163,6 +167,7 @@ function ArticleBody({ body, path }: { body: string; path: string }) {
           'mn-inline-viz': InlineViz,
           'mn-scrolly-tour': ScrollyTour,
           'mn-step': Step,
+          'mn-cite': Cite,
           ...(EDIT_ENABLED ? { 'mn-suggestion': SuggestionInline } : null),
         } as Record<string, unknown>
       }
@@ -175,6 +180,8 @@ function ArticleBody({ body, path }: { body: string; path: string }) {
 export default function Article({ article, all }: Props) {
   const clearPinned = useArticleStore((s) => s.clearPinned)
   const articleRef = useRef<HTMLElement>(null)
+  // Reference numbers, by first appearance in the body.
+  const cited = useMemo(() => citeOrder(article.body), [article.body])
   useArticleReorderTransition(articleRef, article.body)
 
   useEffect(() => {
@@ -215,7 +222,10 @@ export default function Article({ article, all }: Props) {
           )}
         </header>
 
-        <ArticleBody body={article.body} path={article.path} />
+        <CiteOrderContext.Provider value={cited}>
+          <ArticleBody body={article.body} path={article.path} />
+          <References />
+        </CiteOrderContext.Provider>
 
         {(prev || next || place) && (
           <footer className="article-footer">
@@ -241,6 +251,7 @@ export default function Article({ article, all }: Props) {
         )}
 
         <MoonshineFooter />
+        <NotePopover containerRef={articleRef} />
         <EditChrome />
         <BlockReorderLayer containerRef={articleRef} />
         <InsertLayer containerRef={articleRef} />
