@@ -1,0 +1,30 @@
+{
+  "cauchy1847": {
+    "authors": "Augustin-Louis Cauchy",
+    "title": "Méthode générale pour la résolution des systèmes d'équations simultanées",
+    "venue": "Comptes Rendus de l'Académie des Sciences",
+    "year": 1847,
+    "note": "The first description of following the negative gradient."
+  },
+  "robbins1951": {
+    "authors": "Herbert Robbins, Sutton Monro",
+    "title": "A Stochastic Approximation Method",
+    "venue": "The Annals of Mathematical Statistics 22(3)",
+    "year": 1951,
+    "url": "https://doi.org/10.1214/aoms/1177729586"
+  },
+  "polyak1964": {
+    "authors": "Boris T. Polyak",
+    "title": "Some methods of speeding up the convergence of iteration methods",
+    "venue": "USSR Computational Mathematics and Mathematical Physics 4(5)",
+    "year": 1964,
+    "url": "https://doi.org/10.1016/0041-5553(64)90137-5"
+  },
+  "kingma2014": {
+    "authors": "Diederik P. Kingma, Jimmy Ba",
+    "title": "Adam: A Method for Stochastic Optimization",
+    "venue": "arXiv:1412.6980",
+    "year": 2014,
+    "url": "https://arxiv.org/abs/1412.6980"
+  }
+}

@@ -309,6 +309,48 @@ The index should have a small visual element in the header (sparkline, small cha
 </footer>
 ```
 
+## Citations and Notes
+
+Cite a source where the claim is, by key, and list the works once at the end. The numbers are filled in by a small script, so adding a citation in the middle never means renumbering by hand.
+
+```html
+<p>Momentum carries a fraction of the last update forward<a class="cite" data-ref="polyak1964"></a>.</p>
+
+<h2 class="references-heading">References</h2>
+<ol class="references">
+  <li id="ref-polyak1964">Boris T. Polyak. <a href="https://doi.org/10.1016/0041-5553(64)90137-5">Some methods of speeding up the convergence of iteration methods</a>. USSR Computational Mathematics and Mathematical Physics 4(5), 1964.</li>
+</ol>
+```
+
+```css
+a.cite { font-family: var(--heading-font); font-size: 0.72em; vertical-align: super; line-height: 0; margin-left: 0.08em; color: var(--accent); text-decoration: none; }
+.references-heading { font-size: 0.875rem; margin: 3.5rem 0 0.85rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+ol.references { font-family: var(--heading-font); font-size: 0.85rem; line-height: 1.55; color: var(--text-2); padding-left: 1.4rem; }
+ol.references li { margin-bottom: 0.55rem; padding: 0.15rem 0.35rem; border-radius: 4px; }
+ol.references li:target { background: var(--accent-light); color: var(--text); }
+```
+
+```js
+// Number each citation by first appearance, and order the list to match.
+(function () {
+  const list = document.querySelector('ol.references')
+  if (!list) return
+  const order = []
+  document.querySelectorAll('a.cite[data-ref]').forEach((a) => {
+    const li = document.getElementById('ref-' + a.dataset.ref)
+    if (!li) { a.textContent = '[' + a.dataset.ref + '?]'; a.style.color = 'var(--error)'; return }
+    if (!order.includes(li)) order.push(li)
+    a.textContent = '[' + (order.indexOf(li) + 1) + ']'
+    a.href = '#' + li.id
+    a.title = li.textContent.trim().replace(/\s+/g, ' ')
+  })
+  order.forEach((li) => list.appendChild(li))
+  ;[...list.children].filter((li) => !order.includes(li)).forEach((li) => li.remove())
+})()
+```
+
+A key with no entry shows as `[key?]` in red: fix it before delivering. In a series every chapter has its own list. The rules for what to cite are the same as in a still article (`STILL.md` "Citations and Notes"): someone else's finding, method, dataset or number gets a citation at the sentence that leans on it; an aside is a footnote or a parenthesis; an entry is checked against the source, never written from memory.
+
 ## Thumbnails
 
 Every article gets a thumbnail derived from its hero figure, a series chapter or not. In a series it is the picture on the chapter's index card (above); for a single article it is what a landing page card or a link preview shows, so save it as `thumb.png` beside `index.html` and name it in the head: `<meta property="og:image" content="thumb.png">`.
