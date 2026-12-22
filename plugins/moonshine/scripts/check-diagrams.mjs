@@ -76,7 +76,12 @@ reports.forEach((report, i) => {
 
 async function measure(url, width) {
   const page = await browser.newPage({ viewport: { width, height: 900 } })
-  await page.goto(url, { waitUntil: 'load' })
+  const response = await page.goto(url, { waitUntil: 'load' })
+  // An error page has no figures, which would read as a clean result.
+  if (response && !response.ok()) {
+    console.error(`${url} answered ${response.status()}`)
+    process.exit(2)
+  }
   // Figures mount lazily on scroll, and scrollHeight grows as narrow
   // layouts expand, so keep scrolling until we reach the real bottom.
   for (let pass = 0; pass < 250; pass++) {
