@@ -209,7 +209,7 @@ plugins/moonshine/
   template/             the runnable still project (see below)
   scripts/              suggest.mjs (leave in-page suggestions),
                         thumbnail.mjs (an article's thumbnail from its hero figure),
-                        check-diagrams.mjs (label sizes, overlaps and crossings at phone to desktop widths),
+                        check-diagrams.mjs (label sizes, overlaps and crossings in every SVG figure, phone to desktop),
                         upgrade-still.mjs (bring a project up to the template)
 .agents/plugins.json    Antigravity workspace plugin discovery for this repo
 docs/                   published example articles (GitHub Pages)

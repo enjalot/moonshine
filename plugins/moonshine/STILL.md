@@ -270,7 +270,7 @@ template/
       types.ts
     figures/
       registry.ts            ← id → {component, height, wide, defaults, paramHints}
-      Sparkline.tsx          ← D3 example
+      Sparkline.tsx          ← D3 example, laid out at its measured width
       GradientField.tsx      ← plain SVG example
       LossLandscape.tsx      ← draggable figure: pull the path, the start follows
       StepSize.tsx           ← draggable figure: a slider with detents
@@ -297,6 +297,7 @@ template/
         DiagramArrange.tsx   ← dev-only full-screen diagram editor (lazy)
       lib/
         params.ts            ← attr→number/bool/string coercers
+        useFigureWidth.ts    ← the figure's real width, and `narrow` for phones
         lossSurface.ts       ← constants shared between figures
       inline/
         MiniSpark.tsx        ← inline visual example
@@ -345,6 +346,46 @@ Three steps, in this order:
    ```
 
 The writer never sees step 1 or 2.
+
+### Width: lay the figure out at the width it has
+
+A reader's phone gives a figure about 300px. A fixed
+`viewBox="0 0 680 400"` scaled into that turns 13px labels into 5px
+ones, and nothing on a desktop shows it. Any figure with text in it
+uses `useFigureWidth()` (`src/figures/lib/useFigureWidth.ts`):
+
+```tsx
+const { ref, width, narrow } = useFigureWidth()
+const x = d3.scaleLinear([0, n], [narrow ? 32 : 48, width - 12])
+return (
+  <div ref={ref}>
+    <svg viewBox={`0 0 ${width} ${H}`} width="100%" role="img" aria-label="…"
+         style={{ fontSize: 'var(--mn-fig-text)' }}>
+```
+
+One unit is one pixel, so text is the size you wrote at every width,
+desktop included. Set it with `var(--mn-fig-text)`, which is 13px.
+`narrow` (under 520px, or the width you pass) is where the layout
+changes instead of shrinking:
+
+- fewer ticks, and shorter forms of long labels;
+- row names above their bars instead of in a left margin;
+- names on lines moved to an HTML legend that wraps;
+- side-by-side panels stacked, each with its own `useFigureWidth()`;
+- a wide drawing of boxes restacked top to bottom.
+
+`Sparkline.tsx` is the worked example. `DiagramFigure` already does this
+itself. A `DragFigure` scales its drawing and holds the text at 13px; if
+the labels then collide, give it the measured size as well
+(`drag/README.md`).
+
+**Check it.** With the dev server running,
+`node <skill>/scripts/check-diagrams.mjs <url> --strict` measures the
+text of every SVG figure on the page at 360 to 1440px, and lists labels
+under 13px, labels on top of each other and labels cut off. It does not
+see text on a canvas or in HTML, so look at those yourself. A figure
+that shows small text on purpose opts out with `data-mn-small-text` on
+an element around it.
 
 ### Parameters: DEFAULTS + markdown attributes
 
@@ -630,7 +671,8 @@ automatic), in order:
 3. scrolls sideways at the floor, like a wide table, with a hint line.
 
 `<skill>/scripts/check-diagrams.mjs <url>` measures rendered
-label sizes (both boxes and icon tiles) at 360–1440px and checks for
+label sizes (both boxes and icon tiles, and the text of every other SVG
+figure on the page) at 360–1440px and checks for
 label overlaps, text leaving the SVG, edge crossings away from endpoints,
 missing captions, and phone scroll (`--strict` fails on geometry issues
 as well as the 13px floor). A diagram that scrolls on phones is a sign to
@@ -1084,7 +1126,8 @@ Once the outline is agreed:
    `public/media/thumbs/`, the four demo entries in
    `content/references.json`, and the README sections that
    describe them. Keep the infrastructure they demonstrate: `drag/`,
-   `diagram/`, `DiagramFigure.tsx`, `lib/params.ts`. `npm run build`
+   `diagram/`, `DiagramFigure.tsx`, `lib/params.ts`,
+   `lib/useFigureWidth.ts`. `npm run build`
    afterwards confirms nothing still imports them.
 
 8. **Give each article a thumbnail** once its hero figure teaches (see
@@ -1199,8 +1242,10 @@ falls back to frontmatter and loses the session linkage.
   properties (`var(--accent)`, `var(--text-2)`) from `tokens.css`.
   Canvas and WebGL can't use `var()`: add the colour to `tokens.css`
   with a dark value and read it with `getComputedStyle`.
-- **Don't put text under 13px in a figure**, and don't trap the page
-  scroll: see "Phones and touch" in `VISUALS.md`.
+- **Don't scale a fixed `viewBox` that has text in it.** Use
+  `useFigureWidth()` (see "Width" above). No text in a figure renders
+  under 13px, at any width.
+- **Don't trap the page scroll**: see "Phones and touch" in `VISUALS.md`.
 - **Don't leave the demo figures registered** in a real article.
 - **Don't mount heavy figures eagerly.** Wrap them in `<LazyIsland>`
   (the default `<Figure>` already does this).

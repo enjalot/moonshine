@@ -382,7 +382,7 @@ When an article has multiple figures, iterate across them: consistent color enco
 
 Most of the defects found in shipped moonshine articles were here. Check at 360px wide, by touch.
 
-**Text is 13px or larger as rendered.** The usual cause of 4px labels is a fixed `viewBox="0 0 680 400"` scaled down to the column. Lay the figure out at its measured pixel width and redraw on resize (the shine scaffold's `figure()` helper, or a `ResizeObserver` in a still figure), so font sizes are real pixels. At narrow widths, change the layout instead of shrinking it: fewer ticks, panels stacked in one or two columns, labels moved below, fewer columns in a pipeline diagram. In still, `DragFigure` scales its drawing to the column, so give it a `narrow` layout or keep its labels in HTML around the drawing.
+**Text is 13px or larger as rendered.** The usual cause of 4px labels is a fixed `viewBox="0 0 680 400"` scaled down to the column. Lay the figure out at its measured pixel width and redraw on resize (the shine scaffold's `figure()` helper; `useFigureWidth()` in still, see "Width" in `STILL.md`), so font sizes are real pixels. At narrow widths, change the layout instead of shrinking it: fewer ticks, panels stacked in one or two columns, labels moved below, fewer columns in a pipeline diagram. In still, `DragFigure` scales its drawing but holds text set in `var(--mn-fig-text)` at 13px, so check that the labels still fit. `scripts/check-diagrams.mjs <url> --strict` measures the SVG text on any page, still or shine, and lists what is too small, overlapping or cut off.
 
 **Readouts and legends are HTML, outside the drawing.** They wrap, they stay 13px, and they can reserve height so the page doesn't jump.
 

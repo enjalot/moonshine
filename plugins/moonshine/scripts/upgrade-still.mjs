@@ -64,7 +64,7 @@ const INFRA = [
   /^src\/figures\/builtin\.ts$/,
   /^src\/figures\/diagram\//,
   /^src\/figures\/drag\//,
-  /^src\/figures\/lib\/params\.ts$/,
+  /^src\/figures\/lib\/(params|useFigureWidth)\.ts$/,
   /^(vite|velite)\.config\.ts$/,
   /^vite-plugin-[\w-]+\.ts$/,
   /^tsconfig(\.node)?\.json$/,
