@@ -104,7 +104,10 @@ Two ideas make figures better than "move the dot":
   renders at 13px at every width. On a phone the labels are therefore
   larger relative to the drawing: offset them in `em` (`dy="1.7em"`),
   stagger neighbours onto two rows, and check the figure at 360px.
-  `StepSize` shows the pattern.
+  `StepSize` shows the pattern. If the labels still collide there, lay
+  the drawing out at its real size instead: put `useFigureWidth()`
+  (`lib/useFigureWidth.ts`) on a wrapper, pass its `width` as
+  `DragFigure`'s, and change the layout when it says `narrow`.
 - **Give small handles a finger-sized target**: a transparent circle of
   about 24 units around the visible mark, inside the draggable group.
 - **Dragging is pointer-only.** When the argument depends on the drag,

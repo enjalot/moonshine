@@ -111,7 +111,7 @@ export const figures: Record<string, FigureEntry> = {
   'dg-dense-routing': { component: DiagramDenseRouting, height: 360, wide: true },
   sparkline: {
     component: Sparkline,
-    height: 120,
+    height: 170,
     defaults: sparklineDefaults,
     paramHints: sparklineHints,
   },
