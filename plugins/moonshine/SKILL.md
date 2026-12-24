@@ -108,7 +108,7 @@ Build the remaining sections, following the structure from Phase 2. After each m
 
 **Checkpoint:** Before delivering, verify the article. None of these steps is optional, and "it built" is not one of them. The shipped examples in this repo were delivered without them and were later found with blank figures, frozen simulations and captions describing behaviour the figure did not have.
 
-1. Run the 9-step Editing Pass in `EDITORIAL.md` over the prose, section by section. On a still article the author has been editing themselves, leave the changes to their passages as suggestions instead of applying them (`STILL.md`, "Suggestions").
+1. Run the 9-step Editing Pass in `EDITORIAL.md` section by section, then run `node <plugin>/scripts/slop.mjs <project-or-file>` and fix every flagged span and high-slop passage until it exits 0 (`EDITORIAL.md` § Iterative Slop Linting). On a still article the author has edited, leave changes to their passages as suggestions instead of applying them (`STILL.md`, "Suggestions").
 2. Walk the Anti-Slop list below item by item against the actual output, as a literal checklist pass, not from memory. Fix what you find.
 3. Load every page in a browser (headless is fine) and fail on any console error or uncaught exception. One syntax error blanks every figure on a shine page.
 4. Look at each figure at two widths, about 360px and about 1100px, in light and dark (`prefers-color-scheme`). At 360px: no text under 13px, no horizontal page scroll, and a one-finger swipe that starts on a figure still scrolls the page. `node scripts/check-diagrams.mjs <url> --strict` measures the SVG text for you, at every width; fix what it lists, then look. See "Phones and touch" in `VISUALS.md`.

@@ -65,6 +65,7 @@ const INFRA = [
   /^src\/figures\/diagram\//,
   /^src\/figures\/drag\//,
   /^src\/figures\/lib\/(params|useFigureWidth)\.ts$/,
+  /^slop\//,
   /^(vite|velite)\.config\.ts$/,
   /^vite-plugin-[\w-]+\.ts$/,
   /^tsconfig(\.node)?\.json$/,
@@ -89,13 +90,6 @@ if (!existsSync(path.join(PROJECT, 'package.json')) || !existsSync(path.join(PRO
 
 const git = (...a) => execFileSync('git', ['-C', REPO, ...a], { encoding: 'utf8', maxBuffer: 64 << 20 })
 const projectIsRepo = spawnSync('git', ['-C', PROJECT, 'rev-parse', '--git-dir']).status === 0
-if (apply && projectIsRepo) {
-  const dirty = execFileSync('git', ['-C', PROJECT, 'status', '--porcelain', '--untracked-files=no', '--', '.'], { encoding: 'utf8' }).trim()
-  if (dirty) {
-    console.error('The project has uncommitted changes. Commit or stash them first, so the upgrade is one reviewable diff.')
-    process.exit(1)
-  }
-}
 
 // ---- template history ----------------------------------------------------
 
@@ -221,10 +215,77 @@ const report = { update: [], merge: [], conflict: [], add: [], remove: [], keep:
 const writes = [] // [rel, text]
 const deletes = []
 
+// When a project's vite.config.ts only customized server.host,
+// server.allowedHosts literals, server.watch options, or comments relative to
+// any earlier template version, carry those server options onto the current
+// template config instead of leaving a conflict.
+function mergeViteServerOpts(mine, theirs) {
+  const stripServerOpts = (s) =>
+    s
+      .replace(/^\s*\/\/.*$/gm, '')
+      .replace(/^\s*host:\s*['"][^'"]+['"],?\s*$/gm, '')
+      .replace(/allowedHosts:\s*\[[^\n]+\],?/g, 'allowedHosts: [],')
+      .replace(/watch:\s*\{[^}]*\},?/g, 'watch: {},')
+      .replace(/\s+/g, ' ')
+      .trim()
+  const normMine = stripServerOpts(mine)
+  const matchesAnyBase = [...history('vite.config.ts')].some(
+    (sha) => stripServerOpts(blobText(sha)) === normMine,
+  )
+  if (!matchesAnyBase) return null
+
+  let out = theirs
+  const mineHostMatch = mine.match(/^\s*(host:\s*['"][^'"]+['"]),?\s*$/m)
+  if (mineHostMatch && !/^\s*host:/m.test(out)) {
+    out = out.replace(/(\bopen:\s*false,\n)/, `$1    ${mineHostMatch[1]},\n`)
+  }
+  const mineHostsMatch = mine.match(/allowedHosts:\s*\[([^\n]+)\]/)
+  if (mineHostsMatch) {
+    const extraHosts = [...mineHostsMatch[1].matchAll(/['"]([^'"]+)['"]/g)]
+      .map((m) => m[1])
+      .filter((h) => /^(\.?[A-Za-z0-9.*-]+)$/.test(h) && h !== '.local')
+    if (extraHosts.length > 0) {
+      out = out.replace(/allowedHosts:\s*\[([^\n]+)\]/, (full, inner) => {
+        const missing = extraHosts.filter((h) => !inner.includes(`'${h}'`) && !inner.includes(`"${h}"`))
+        if (missing.length === 0) return full
+        return `allowedHosts: [${inner.trim()}, ${missing.map((h) => `'${h}'`).join(', ')}]`
+      })
+    }
+  }
+  const mineWatchMatch = mine.match(/watch:\s*\{([^}]*)\}/)
+  const theirsWatchMatch = out.match(/watch:\s*\{([^}]*)\}/)
+  if (mineWatchMatch && (!theirsWatchMatch || mineWatchMatch[1].trim() !== theirsWatchMatch[1].trim())) {
+    out = out.replace(/watch:\s*\{[^}]*\}/, `watch: {${mineWatchMatch[1]}}`)
+  }
+  return out
+}
+
+const BINARY_INFRA = /\.(?:woff2?|ttf|otf|png|jpe?g|webp|ico)$/i
+
 const tmp = mkdtempSync(path.join(tmpdir(), 'moonshine-upgrade-'))
 for (const rel of walk(TEMPLATE).filter(isInfra).sort()) {
-  const theirs = readFileSync(path.join(TEMPLATE, rel), 'utf8')
   const file = path.join(PROJECT, rel)
+  if (BINARY_INFRA.test(rel)) {
+    const theirsBuf = readFileSync(path.join(TEMPLATE, rel))
+    if (!existsSync(file)) {
+      report.add.push(rel)
+      writes.push([rel, theirsBuf])
+      continue
+    }
+    const mineBuf = readFileSync(file)
+    if (mineBuf.equals(theirsBuf)) {
+      report.current.push(rel)
+      continue
+    }
+    if (history(rel).has(hashFile(file))) {
+      report.update.push(rel)
+      writes.push([rel, theirsBuf])
+    } else {
+      report.keep.push(`${rel} (customized binary file)`)
+    }
+    continue
+  }
+  const theirs = readFileSync(path.join(TEMPLATE, rel), 'utf8')
   if (!existsSync(file)) {
     report.add.push(rel)
     writes.push([rel, theirs])
@@ -252,7 +313,12 @@ for (const rel of walk(TEMPLATE).filter(isInfra).sort()) {
     encoding: 'utf8',
     maxBuffer: 64 << 20,
   })
-  const both = r.status > 0 && KEEP_BOTH.test(rel) ? keepBoth(rel, file, b, t) : null
+  const both =
+    r.status > 0 && KEEP_BOTH.test(rel)
+      ? keepBoth(rel, file, b, t)
+      : r.status > 0 && rel === 'vite.config.ts'
+        ? mergeViteServerOpts(mine, theirs)
+        : null
   if (r.status === 0) {
     report.merge.push(rel)
     writes.push([rel, r.stdout])
@@ -395,9 +461,26 @@ if (!apply) {
   process.exit(0)
 }
 if (projectIsRepo) {
+  const planned = [...new Set([...writes.map(([rel]) => rel), ...deletes])]
+  if (planned.length) {
+    const dirtyOut = execFileSync(
+      'git',
+      ['-C', PROJECT, 'status', '--porcelain', '--untracked-files=no', '--', ...planned],
+      { encoding: 'utf8' },
+    ).trim()
+    if (dirtyOut) {
+      console.error(
+        `\nThese template files have uncommitted changes and would be modified. Commit or stash them first:\n${dirtyOut
+          .split('\n')
+          .map((l) => `  ${l.trim()}`)
+          .join('\n')}`,
+      )
+      process.exit(1)
+    }
+  }
   const untracked = execFileSync('git', ['-C', PROJECT, 'ls-files', '--others', '--exclude-standard', '--', '.'], { encoding: 'utf8' })
   const set = new Set(untracked.split('\n').filter(Boolean))
-  const hit = [...writes.map(([rel]) => rel), ...deletes].filter((rel) => set.has(rel))
+  const hit = planned.filter((rel) => set.has(rel))
   if (hit.length) {
     console.error(`\nThese files are not committed and would be overwritten. Commit them first:\n${hit.map((h) => `  ${h}`).join('\n')}`)
     process.exit(1)

@@ -136,7 +136,7 @@ The 3-5 most important issues, ordered by impact. For each:
 
 ### 5. Prose Audit
 
-Quote every sentence that uses slop machinery. For each, name the machinery and the repair direction. If there are more than 10, list the 10 worst and note the count.
+Run `node ../moonshine/scripts/slop.mjs <article-path> --strict --warn-only` first to surface deterministic SlopSans phrase/pivot hits, `EDITORIAL.md` tells, and high-scoring DualDet passages, then inspect the full text for structural slop and Dead Compliance that no lexical check can catch. Quote every sentence that uses slop machinery. For each, name the machinery and the repair direction. If there are more than 10, list the 10 worst and note the count.
 
 ### 6. Anti-Slop Visual Audit
 
