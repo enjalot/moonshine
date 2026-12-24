@@ -1,7 +1,8 @@
-import { createElement, type ReactNode } from 'react'
+import { createElement, useState, type ReactNode } from 'react'
 import { fnv1a, useEdit } from '../lib/EditContext'
 import { useFeedback } from '../lib/FeedbackContext'
 import { anchorOffset, type Comment } from '../lib/feedback'
+import type { SlopBlockSummary, SlopFlaggedBlock } from '../lib/slop'
 import SourceEditor from './SourceEditor'
 import SuggestionCards from './SuggestionCards'
 
@@ -45,7 +46,7 @@ export default function EditableBlock({ node, children, className, ...rest }: Pr
     blocks,
     moveActiveBlock,
   } = useEdit()
-  const { caps, startComment, comments, setHudOpen } = useFeedback()
+  const { caps, startComment, comments, setHudOpen, slop, showSlop, queueSlopRewrite } = useFeedback()
   const tag = node?.tagName || 'p'
   const start = node?.position?.start?.offset
   const end = node?.position?.end?.offset
@@ -94,8 +95,6 @@ export default function EditableBlock({ node, children, className, ...rest }: Pr
     return createElement(tag, { className, ...rest }, children)
   }
 
-  const cls = ['mn-block', armed ? 'mn-block-armed' : '', className].filter(Boolean).join(' ')
-
   // Unaddressed comments anchored inside this block surface as a badge in the
   // right margin. Only top-level blocks carry the badge, so a comment on a
   // paragraph inside a blockquote doesn't render twice (once on each level).
@@ -117,10 +116,40 @@ export default function EditableBlock({ node, children, className, ...rest }: Pr
         })
       : []
 
+  const slopBlock: SlopBlockSummary | null =
+    isTopLevel && showSlop && slop
+      ? (slop.blocks.find(
+          (b) => b.start < (end as number) && b.end > (start as number),
+        ) ?? null)
+      : null
+  const flaggedBlock: SlopFlaggedBlock | null =
+    isTopLevel && showSlop && slop
+      ? (slop.flaggedBlocks.find(
+          (b) => b.start < (end as number) && b.end > (start as number),
+        ) ?? null)
+      : null
+
+  const heatLevel = slopBlock?.passage?.level
+  const heatCls =
+    heatLevel === 'high'
+      ? 'mn-slop-heat-high'
+      : heatLevel === 'warm'
+        ? 'mn-slop-heat-warm'
+        : ''
+  const cls = ['mn-block', armed ? 'mn-block-armed' : '', heatCls, className]
+    .filter(Boolean)
+    .join(' ')
+
+  const blockId =
+    flaggedBlock && typeof rest.id !== 'string'
+      ? `mn-slop-blk-${flaggedBlock.start}`
+      : (rest.id as string | undefined)
+
   const element = createElement(
     tag,
     {
       ...rest,
+      ...(blockId ? { id: blockId } : null),
       className: cls,
       // Cmd/Ctrl+click opens this block for editing. stopPropagation makes
       // the innermost editable block win when blocks nest (e.g. a paragraph
@@ -135,6 +164,13 @@ export default function EditableBlock({ node, children, className, ...rest }: Pr
     },
     children,
     open.length > 0 && <CommentBadge key="mn-comments" open={open} onOpen={() => setHudOpen(true)} />,
+    open.length === 0 && flaggedBlock && caps.enabled && (
+      <SlopRewriteChip
+        key="mn-slop-chip"
+        block={flaggedBlock}
+        onRewrite={() => queueSlopRewrite([flaggedBlock])}
+      />
+    ),
   )
   // Suggestions are drawn where their passage is (SuggestionInline). The few
   // that cannot be come here as cards, after the block as a chrome sibling
@@ -172,6 +208,43 @@ function CommentBadge({ open, onOpen }: { open: Comment[]; onOpen: () => void })
       }}
     >
       💬{open.length > 1 ? <span className="mn-block-comments-count">{open.length}</span> : null}
+    </span>
+  )
+}
+
+// Right-margin chip on a flagged slop block: queues a .feedback comment quoting
+// the exact SlopSans / EDITORIAL.md violations and requests agent addressing.
+function SlopRewriteChip({
+  block,
+  onRewrite,
+}: {
+  block: SlopFlaggedBlock
+  onRewrite: () => Promise<number>
+}) {
+  const [sending, setSending] = useState(false)
+  const flagCount = block.spans.length + (block.passage?.flagged ? 1 : 0)
+  const scorePart = block.passage?.flagged ? ` · score ${block.passage.score}` : ''
+  const trigger = (e: React.SyntheticEvent) => {
+    e.stopPropagation()
+    e.preventDefault()
+    if (sending) return
+    setSending(true)
+    void onRewrite().finally(() => setSending(false))
+  }
+  return (
+    <span
+      className="mn-block-slop"
+      role="button"
+      tabIndex={0}
+      title={`${block.comment}\n\nClick to queue as a rewrite comment for the agent.`}
+      aria-label={`Queue rewrite comment for ${flagCount} slop flag${flagCount === 1 ? '' : 's'} in this passage`}
+      onClick={trigger}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') trigger(e)
+      }}
+    >
+      <span className="mn-block-slop-wave">~{flagCount}</span>
+      <span className="mn-block-slop-action">{sending ? '…' : `Rewrite${scorePart}`}</span>
     </span>
   )
 }

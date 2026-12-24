@@ -97,6 +97,12 @@ This scaffold is a repair tool, not always final prose. But it forces you to fin
 Bad: "The visualization unlocks deeper understanding."
 Repair direction: What does the reader do with the visualization? What changes in their mental model? When does the visualization fail to help?
 
+### Iterative Slop Linting (`scripts/slop.mjs`)
+
+Run `node <plugin>/scripts/slop.mjs <project-or-file>` after drafting and again during the Phase 4 editing pass. It checks every prose block against [Slop Sans](https://github.com/context-dot-dev/slopsans)'s 8,937-entry AI phrase/cue/buzzword dictionary, negation and contrast pivot templates (`"not just X, it's Y"`, `"not about X, it's about Y"`, `"where X comes into play"`), high-precision `EDITORIAL.md` tells (prose em dashes, dramatic reveal punctuation, false elevation), and SlopSans's character n-gram passage ranker distilled from [EcoGPT](https://ecogpt.com)'s `DualDet-v3-9B`.
+
+Treat non-zero output as an iterative repair loop: fix the reported lines by naming the concrete actor, mechanism, and boundary, then re-run `slop.mjs` until it exits `0`. Do not game the scorer by swapping clichés for blander filler — see **Dead Compliance** below.
+
 ## Dead Compliance
 
 Prose can obey every rule above and still fail. Watch for:

@@ -1135,10 +1135,15 @@ Once the outline is agreed:
    `node <skill>/scripts/thumbnail.mjs <project-root> --url <dev url>`.
 
 9. **Verify before delivering.** The checkpoint in `SKILL.md` Phase 4
-   applies in full: console clean, 360px and 1100px, light and dark,
-   the Honest Figures pass. Check the built output
+   applies in full: run `node <skill>/scripts/slop.mjs <project-root>`
+   and iterate until it exits `0`, console clean, 360px and 1100px,
+   light and dark, the Honest Figures pass. Check the built output
    (`npm run build && npx vite preview`), not only the dev server,
-   since the reader never sees the dev chrome. A figure's own CSS goes
+   since the reader never sees the dev chrome (including the dev-only
+   Slop Lens wavy underlines, left-gutter DualDet passage heat, optional
+   Slop Sans font preview, and one-click `Rewrite` comment button, which
+   can also be toggled off with `MOONSHINE_SLOP=off` or `slop.enabled:
+   false` in `moonshine.config.json`). A figure's own CSS goes
    in a stylesheet beside the figure (`src/figures/<name>.css`,
    imported by the component), not appended to `src/styles/article.css`,
    which the template upgrade replaces.

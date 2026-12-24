@@ -3,20 +3,18 @@ import { useFeedback } from '../lib/FeedbackContext'
 import type { Comment } from '../lib/feedback'
 import { useEdit } from '../lib/EditContext'
 import { locate, type Suggestion } from '../lib/suggestions'
+import type { SlopFlaggedBlock } from '../lib/slop'
 import EditHelp from './EditHelp'
 
-// Bottom-right "authorship HUD": the author's view of the feedback loop.
+// Bottom-right "authorship HUD": the author's view of the feedback loop and
+// the dev-only Slop Lens (SlopSans + EDITORIAL.md prose detector).
 // Comments accumulate by default — nothing is delivered to an agent until the
-// author presses "Address", which writes an address request the connected
-// adapter consumes (at its next turn boundary, or next listener tick). The HUD
-// shows whether a harness hook is armed, offers the Address button plus an
-// example prompt to nudge the chat directly, and lists sent comments with the
-// agent's replies. Auto-address (the old always-listen behavior) is an
-// explicit opt-in toggle.
+// author presses "Address" (or "Rewrite flagged passages", which queues block
+// comments quoting the exact violations and writes address.json).
 //
 // Mounted only from EditChrome (dev-only). It is the one pill in the corner:
 // with the feedback subsystem disabled (flag off / routes absent) it holds
-// only the editing help.
+// only the slop toggle (when flags exist) and editing help.
 
 type Status = { dot: string; label: string }
 
@@ -36,6 +34,18 @@ function statusOf(caps: {
   return { dot: 'mn-dot-armed', label: 'agent · ready' }
 }
 
+function summarizeSlopBlock(b: SlopFlaggedBlock): string {
+  const parts: string[] = []
+  const phrases = b.spans.filter((s) => s.kind === 'phrase').length
+  const templates = b.spans.filter((s) => s.kind === 'template').length
+  const editorial = b.spans.filter((s) => s.kind === 'editorial').length
+  if (templates > 0) parts.push(`${templates} pivot${templates === 1 ? '' : 's'}`)
+  if (phrases > 0) parts.push(`${phrases} phrase${phrases === 1 ? '' : 's'}`)
+  if (editorial > 0) parts.push(`${editorial} editorial`)
+  if (b.passage?.flagged) parts.push(`score ${b.passage.score}`)
+  return parts.join(' · ') || 'flagged'
+}
+
 export default function AuthorshipHUD() {
   const {
     caps,
@@ -49,15 +59,42 @@ export default function AuthorshipHUD() {
     showSuggestions,
     setShowSuggestions,
     decideSuggestion,
+    slop,
+    showSlop,
+    setShowSlop,
+    useSlopFont,
+    setUseSlopFont,
+    slopEmDash,
+    setSlopEmDash,
+    isBlockQueuedForRewrite,
+    queueSlopRewrite,
   } = useFeedback()
   const { body, path, replaceRanges } = useEdit()
   const [busy, setBusy] = useState(false)
 
-  // Feedback off: the pill is just the editing help.
+  const totalSlopFlags = slop?.summary.totalFlags ?? 0
+  const flaggedBlocks = slop?.flaggedBlocks ?? []
+
+  // Feedback off: the pill holds the slop toggle (if flags exist) and editing help.
   if (!caps.enabled) {
     return (
       <div className="mn-chrome mn-hud">
         <div className="mn-hud-pill">
+          {(totalSlopFlags > 0 || useSlopFont) && (
+            <button
+              type="button"
+              className={`mn-hud-seg mn-hud-slop-toggle${showSlop ? ' is-on' : ''}`}
+              role="switch"
+              aria-checked={showSlop}
+              title={showSlop ? 'Hide slop highlights in the page' : 'Show slop highlights in the page'}
+              onClick={() => setShowSlop(!showSlop)}
+            >
+              <span className="mn-hud-switch" aria-hidden />
+              <span className="mn-hud-label mn-hud-slop-word">
+                {totalSlopFlags > 0 ? `${totalSlopFlags} slop` : 'slop font'}
+              </span>
+            </button>
+          )}
           <EditHelp />
         </div>
       </div>
@@ -70,6 +107,7 @@ export default function AuthorshipHUD() {
   const status = statusOf(caps)
   const addressQueued = caps.addressRequestedAt !== null
   const autoOn = caps.control === 'listen'
+  const unqueuedSlopBlocks = flaggedBlocks.filter((b) => !isBlockQueuedForRewrite(b))
 
   // Open suggestions for this article, each with where it sits in the current
   // body (null → the passage changed since the agent wrote it).
@@ -106,6 +144,15 @@ export default function AuthorshipHUD() {
       ),
     )
   }
+  const jumpToSlopBlock = (startOffset: number) => {
+    if (!showSlop) setShowSlop(true)
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`mn-slop-blk-${startOffset}`)
+        el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      }),
+    )
+  }
 
   const run = async (fn: () => Promise<void>, what: string) => {
     setBusy(true)
@@ -121,9 +168,24 @@ export default function AuthorshipHUD() {
 
   return (
     <div className="mn-chrome mn-hud" role="region" aria-label="Authorship feedback">
-      {/* One pill: suggestions (when there are any), the agent's status,
-          and the editing help. */}
+      {/* One pill: slop lens (when flagged or font preview active), suggestions
+          (when there are any), the agent's status, and the editing help. */}
       <div className="mn-hud-pill">
+        {(totalSlopFlags > 0 || useSlopFont) && (
+          <button
+            type="button"
+            className={`mn-hud-seg mn-hud-slop-toggle${showSlop ? ' is-on' : ''}`}
+            role="switch"
+            aria-checked={showSlop}
+            title={showSlop ? 'Hide slop highlights in the page' : 'Show slop highlights in the page'}
+            onClick={() => setShowSlop(!showSlop)}
+          >
+            <span className="mn-hud-switch" aria-hidden />
+            <span className="mn-hud-label mn-hud-slop-word">
+              {totalSlopFlags > 0 ? `${totalSlopFlags} slop` : 'slop font'}
+            </span>
+          </button>
+        )}
         {openSuggestions.length > 0 && (
           <button
             type="button"
@@ -201,6 +263,118 @@ export default function AuthorshipHUD() {
               No agent connected yet. Comments are saved and delivered once an agent with the
               moonshine adapter takes a turn.
             </p>
+          )}
+
+          {slop && (
+            <div className="mn-hud-slop-section">
+              <h4 className="mn-hud-section">
+                Slop lens (
+                {totalSlopFlags > 0
+                  ? `${totalSlopFlags} flag${totalSlopFlags === 1 ? '' : 's'} · ${flaggedBlocks.length} passage${flaggedBlocks.length === 1 ? '' : 's'}`
+                  : 'clean'}
+                )
+              </h4>
+
+              {flaggedBlocks.length > 0 && (
+                <div className="mn-hud-slop-cta">
+                  {unqueuedSlopBlocks.length > 0 ? (
+                    <button
+                      type="button"
+                      className="mn-hud-slop-rewrite"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          await queueSlopRewrite(unqueuedSlopBlocks)
+                        }, 'queue slop rewrite comments')
+                      }
+                    >
+                      Rewrite {unqueuedSlopBlocks.length} flagged passage
+                      {unqueuedSlopBlocks.length === 1 ? '' : 's'}
+                    </button>
+                  ) : (
+                    <p className="mn-hud-note">
+                      All {flaggedBlocks.length} flagged passage{flaggedBlocks.length === 1 ? '' : 's'} queued as open comments.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <div className="mn-hud-slop-opts">
+                <label className="mn-hud-auto">
+                  <input
+                    type="checkbox"
+                    checked={showSlop}
+                    onChange={(e) => setShowSlop(e.target.checked)}
+                  />{' '}
+                  highlights
+                </label>
+                <label className="mn-hud-auto" title="Swap body prose to SlopSans.woff2 to preview OpenType ligature squiggles directly">
+                  <input
+                    type="checkbox"
+                    checked={useSlopFont}
+                    onChange={(e) => setUseSlopFont(e.target.checked)}
+                  />{' '}
+                  Slop Sans font
+                </label>
+                <label className="mn-hud-auto" title="Include prose em-dash checks from EDITORIAL.md">
+                  <input
+                    type="checkbox"
+                    checked={slopEmDash}
+                    onChange={(e) => setSlopEmDash(e.target.checked)}
+                  />{' '}
+                  em dashes
+                </label>
+              </div>
+
+              {flaggedBlocks.length > 0 && (
+                <ul className="mn-hud-list">
+                  {flaggedBlocks.slice(0, 12).map((b) => {
+                    const queued = isBlockQueuedForRewrite(b)
+                    const preview =
+                      b.spans[0]?.text.replace(/\s+/g, ' ').trim() ||
+                      b.excerpt.replace(/\s+/g, ' ').trim().slice(0, 96)
+                    return (
+                      <li key={b.start} className="mn-hud-item">
+                        <div className="mn-hud-item-head">
+                          <span className="mn-hud-item-where mn-hud-slop-where">
+                            {summarizeSlopBlock(b)}
+                          </span>
+                          <button
+                            type="button"
+                            className="mn-hud-slop-row-btn"
+                            disabled={busy || queued}
+                            onClick={() =>
+                              void run(async () => {
+                                await queueSlopRewrite([b])
+                              }, 'queue rewrite comment')
+                            }
+                          >
+                            {queued ? 'queued' : 'Rewrite'}
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          className="mn-hud-sg-jump"
+                          onClick={() => jumpToSlopBlock(b.start)}
+                        >
+                          “{preview.slice(0, 110)}”
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+
+              <p className="mn-hud-slop-credit">
+                <a href="https://github.com/context-dot-dev/slopsans" target="_blank" rel="noreferrer">
+                  Slop Sans
+                </a>{' '}
+                · DualDet-v3-9B ranker by{' '}
+                <a href="https://ecogpt.com" target="_blank" rel="noreferrer">
+                  EcoGPT
+                </a>
+              </p>
+            </div>
           )}
 
           {active.length > 0 && (

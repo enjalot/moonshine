@@ -6,6 +6,7 @@ import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
 import rehypeTables from '../lib/rehype-tables'
 import rehypeSuggestions from '../lib/rehype-suggestions'
+import rehypeSlop from '../lib/rehype-slop'
 import { locate } from '../lib/suggestions'
 import { Link } from 'react-router-dom'
 import directiveHandler from '../lib/directive-handler'
@@ -16,6 +17,7 @@ import InlineViz from './InlineViz'
 import EditableBlock from './EditableBlock'
 import EditableField from './EditableField'
 import SuggestionInline from './SuggestionInline'
+import SlopMark from './SlopMark'
 import SeriesNav from './SeriesNav'
 import Cite from './Cite'
 import References from './References'
@@ -133,7 +135,7 @@ function useArticleReorderTransition(
 // <mn-suggestion> element and SuggestionInline renders it. A static build
 // folds EDIT_ENABLED to false and carries neither.
 function ArticleBody({ body, path }: { body: string; path: string }) {
-  const { caps, suggestions, showSuggestions } = useFeedback()
+  const { caps, suggestions, showSuggestions, slop, showSlop, useSlopFont } = useFeedback()
   const items = useMemo(() => {
     if (!EDIT_ENABLED || !caps.enabled || !showSuggestions) return []
     return suggestions.flatMap((s) => {
@@ -143,14 +145,27 @@ function ArticleBody({ body, path }: { body: string; path: string }) {
     })
   }, [caps.enabled, showSuggestions, suggestions, path, body])
 
+  // When `useSlopFont` is active, leave prose text nodes unbroken so the
+  // browser's OpenType GSUB/COLR shaper draws SlopSans.woff2's native glyph
+  // squiggles directly without double-underlining.
+  const slopSpans = useMemo(() => {
+    if (!EDIT_ENABLED || !showSlop || useSlopFont || !slop) return []
+    return slop.spans
+  }, [showSlop, useSlopFont, slop])
+
+  const rehypeList = useMemo(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const list: any[] = []
+    if (EDIT_ENABLED && items.length > 0) list.push([rehypeSuggestions, { body, items }])
+    if (EDIT_ENABLED && slopSpans.length > 0) list.push([rehypeSlop, { body, spans: slopSpans }])
+    list.push(rehypeKatex, rehypeTables)
+    return list
+  }, [body, items, slopSpans])
+
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm, remarkMath, remarkDirective, directiveHandler]}
-      rehypePlugins={
-        EDIT_ENABLED && items.length > 0
-          ? [[rehypeSuggestions, { body, items }], rehypeKatex, rehypeTables]
-          : [rehypeKatex, rehypeTables]
-      }
+      rehypePlugins={rehypeList}
       urlTransform={mediaUrl}
       // react-markdown's Components type only enumerates known HTML
       // tag names; our directive handler emits dashed custom tag
@@ -164,7 +179,7 @@ function ArticleBody({ body, path }: { body: string; path: string }) {
           'mn-term': Term,
           'mn-inline-viz': InlineViz,
           'mn-cite': Cite,
-          ...(EDIT_ENABLED ? { 'mn-suggestion': SuggestionInline } : null),
+          ...(EDIT_ENABLED ? { 'mn-suggestion': SuggestionInline, 'mn-slop': SlopMark } : null),
         } as Record<string, unknown>
       }
     >

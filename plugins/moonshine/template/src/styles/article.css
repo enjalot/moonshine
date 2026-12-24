@@ -3161,3 +3161,177 @@ body.mn-reordering {
   color: var(--text-2);
   font-style: italic;
 }
+
+/* Dev-only Slop Lens (SlopSans + EDITORIAL.md prose detector) ----------- */
+
+/* Optional literal SlopSans.woff2 font preview toggle in the HUD. */
+html[data-slop-font] .article {
+  font-family: 'Slop Sans', var(--body-font);
+  font-kerning: normal;
+  font-feature-settings: 'calt' 1;
+}
+
+/* SlopSans signature red (#fa2b40, CPAL 0.98 0.17 0.25) wavy underline drawn
+   directly on Moonshine's Source Serif 4 prose. */
+.mn-slop-mark {
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: #fa2b40;
+  text-decoration-thickness: 0.068em;
+  text-underline-offset: 0.15em;
+  text-decoration-skip-ink: none;
+  cursor: help;
+  border-radius: 2px;
+  transition: background 0.12s;
+}
+.mn-slop-mark:hover {
+  background: rgba(250, 43, 64, 0.09);
+}
+.mn-slop-editorial {
+  text-decoration-color: #e04f33;
+}
+
+/* Left-margin DualDet passage-score heat bars (reuse .mn-block::before so
+   nothing shifts layout, yielding to --accent when Cmd/Ctrl-armed). */
+.mn-block.mn-slop-heat-high:not(.mn-block-armed)::before {
+  background: #fa2b40;
+  width: 2.5px;
+  opacity: 0.78;
+}
+.mn-block.mn-slop-heat-warm:not(.mn-block-armed)::before {
+  background: #d68a27;
+  width: 2px;
+  opacity: 0.45;
+}
+
+/* Right-margin one-click "Rewrite" comment chip beside a flagged block. */
+.mn-block-slop {
+  position: absolute;
+  top: 0.12em;
+  left: calc(100% + 0.7rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  font-family: var(--heading-font);
+  font-size: 0.73rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--text-2);
+  background: var(--fig-bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.14rem 0.5rem;
+  cursor: pointer;
+  opacity: 0.72;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: opacity 0.14s, border-color 0.14s, color 0.14s;
+  z-index: 2;
+}
+.mn-block:hover > .mn-block-slop,
+.mn-block-slop:hover,
+.mn-block-slop:focus-visible {
+  opacity: 1;
+  border-color: #fa2b40;
+  color: var(--text);
+}
+.mn-block-slop-wave {
+  font-weight: 700;
+  color: #fa2b40;
+  text-decoration: underline wavy #fa2b40 1px;
+  text-underline-offset: 2px;
+}
+.mn-block-slop-action {
+  font-weight: 600;
+}
+@media (max-width: 1020px) {
+  /* Narrow viewports have no right gutter: keep the page clean and let the
+     corner HUD pill + flagged list handle rewrites. */
+  .mn-block-slop {
+    display: none;
+  }
+}
+
+/* Corner pill segment and HUD section for Slop Lens. */
+.mn-hud-slop-toggle.is-on .mn-hud-switch {
+  background: #fa2b40;
+}
+.mn-hud-slop-toggle.is-on .mn-hud-switch::after {
+  transform: translateX(0.65rem);
+}
+.mn-hud-slop-toggle.is-on .mn-hud-slop-word {
+  text-decoration: underline wavy #fa2b40 1px;
+  text-underline-offset: 2px;
+}
+.mn-hud-slop-section {
+  margin: 0.35rem 0 0.55rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--border);
+  text-align: left;
+}
+.mn-hud-body {
+  text-align: left;
+}
+.mn-hud-body .mn-hud-item-text {
+  white-space: pre-line;
+}
+.mn-hud-slop-section > .mn-hud-section {
+  margin-top: 0.2rem;
+}
+.mn-hud-slop-cta {
+  margin: 0.35rem 0 0.45rem;
+}
+.mn-hud-slop-rewrite {
+  font: inherit;
+  font-weight: 700;
+  width: 100%;
+  border: 1px solid #d92638;
+  background: #fa2b40;
+  color: #fff;
+  border-radius: 5px;
+  padding: 0.34rem 0.7rem;
+  cursor: pointer;
+}
+.mn-hud-slop-rewrite:hover:not(:disabled) {
+  background: #e12034;
+}
+.mn-hud-slop-rewrite:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.mn-hud-slop-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 0.45rem;
+}
+.mn-hud-slop-where {
+  color: #d92638;
+}
+.mn-hud-slop-row-btn {
+  font: inherit;
+  font-size: 0.7rem !important;
+  font-weight: 600;
+  color: var(--text) !important;
+  background: var(--fig-bg) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 4px;
+  padding: 0.1rem 0.45rem !important;
+}
+.mn-hud-slop-row-btn:hover:not(:disabled) {
+  border-color: #fa2b40 !important;
+}
+.mn-hud-slop-row-btn:disabled {
+  opacity: 0.55;
+  cursor: default !important;
+}
+.mn-hud-slop-credit {
+  margin: 0.4rem 0 0;
+  font-size: 0.7rem;
+  color: var(--text-2);
+}
+.mn-hud-slop-credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

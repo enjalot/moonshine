@@ -124,7 +124,7 @@ The version lives in five files — keep them in lockstep:
 Bump all five in the release commit, validate with `agy plugin validate plugins/moonshine`, then tag it:
 
 ```bash
-git tag v0.18.0 && git push origin v0.17.0
+git tag v0.19.0 && git push origin v0.19.0
 ```
 
 Marketplace installs pull from `main`, so the tag is for traceability, not
@@ -208,6 +208,7 @@ plugins/moonshine/
   adapters/             per-harness feedback adapters (antigravity/, claude-code/)
   template/             the runnable still project (see below)
   scripts/              suggest.mjs (leave in-page suggestions),
+                        slop.mjs (lint prose against SlopSans phrases/templates, DualDet passage ranker, and EDITORIAL.md),
                         thumbnail.mjs (an article's thumbnail from its hero figure),
                         check-diagrams.mjs (label sizes, overlaps and crossings in every SVG figure, phone to desktop),
                         upgrade-still.mjs (bring a project up to the template)

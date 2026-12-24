@@ -6,6 +6,7 @@ import moonshineEditPlugin from './vite-plugin-moonshine-edit'
 import moonshineFeedbackPlugin from './vite-plugin-moonshine-feedback'
 import moonshineIconsPlugin from './vite-plugin-moonshine-icons'
 import moonshineLayoutsPlugin from './vite-plugin-moonshine-layouts'
+import moonshineSlopPlugin from './vite-plugin-moonshine-slop'
 
 // Authorship-feedback kill switch (see plugins/moonshine/FEEDBACK.md):
 // moonshine.config.json → feedback.enabled, overridable with the env var
@@ -29,6 +30,23 @@ function feedbackEnabled(): boolean {
   return true
 }
 
+function slopEnabled(): boolean {
+  const env = process.env.MOONSHINE_SLOP
+  if (env) return !/^(0|off|false|no)$/i.test(env)
+  try {
+    const cfgPath = path.resolve(__dirname, 'moonshine.config.json')
+    if (existsSync(cfgPath)) {
+      const cfg = JSON.parse(readFileSync(cfgPath, 'utf8')) as {
+        slop?: { enabled?: boolean }
+      }
+      return cfg.slop?.enabled !== false
+    }
+  } catch {
+    // malformed config → fall through to default-on
+  }
+  return true
+}
+
 export default defineConfig({
   // moonshineEditPlugin self-restricts to `apply: 'serve'`, so the
   // write-back endpoint exists only during `npm run dev`, never in a
@@ -42,6 +60,7 @@ export default defineConfig({
     moonshineIconsPlugin(),
     moonshineLayoutsPlugin(),
     ...(feedbackEnabled() ? [moonshineFeedbackPlugin()] : []),
+    ...(slopEnabled() ? [moonshineSlopPlugin()] : []),
   ],
   resolve: {
     alias: {
