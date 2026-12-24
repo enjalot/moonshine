@@ -189,6 +189,12 @@
 
 /* Figures ------------------------------------------------------------ */
 
+/* The size of text in a figure: 13px, the smallest a reader is given.
+   DragFigure redefines it to cancel out its own scaling (below). */
+:root {
+  --mn-fig-text: 13px;
+}
+
 .figure {
   margin: 2rem 0;
   padding: 1.5rem;
