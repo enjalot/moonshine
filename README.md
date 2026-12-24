@@ -59,6 +59,7 @@ During `npm run dev`, the rendered article is itself the editing surface for bot
 - **Git as shared memory.** Every browser save auto-commits with a `moonshine-edit:` prefix, so the agent reads what you changed and builds around your words instead of overwriting them.
 - **Comments to the agent.** The 💬 button on any passage or figure writes a targeted note to `.feedback/`. Comments accumulate until you press **Address** in the HUD, which routes them back to the authoring session via a Stop hook or idle listener.
 - **Suggestions from the agent.** After an editing pass or critique, the agent can leave suggestions instead of editing your words directly. Each one shows in place of its passage as a word diff, with accept, edit and reject beside it in the margin; a remark can be sent back to the agent as a comment.
+- **Slop Lens and prose linting.** During `npm run dev`, Moonshine checks prose against [Slop Sans](https://github.com/context-dot-dev/slopsans)'s 8,937-entry AI cliché/cue dictionary, contrast-pivot templates, `EDITORIAL.md` structural tells, and a character 1..6-gram passage ranker distilled from [EcoGPT](https://ecogpt.com)'s [`DualDet-v3-9B`](https://huggingface.co/ecogpt/dualdet-v3-9b) — drawing wavy-red underlines right on `Source Serif 4` prose (with an optional `SlopSans.woff2` font preview toggle), left-gutter passage heat bars, and a one-click **Rewrite** button that queues `.feedback/` block comments for your connected agent. Agents run the same detector pre-delivery via `scripts/slop.mjs`.
 
 ## Skills at a glance
 
@@ -146,7 +147,8 @@ To work on the skill itself — run the `still` template in-repo as a live dev h
 - [Bartosz Ciechanowski](https://ciechanow.ski/) — Long-form interactive explanations
 - [The Pudding](https://pudding.cool/) — Data-driven visual essays
 - [visual-explainer](https://github.com/nicobailon/visual-explainer) — Anti-slop patterns for AI-generated visual output
+- [Slop Sans](https://github.com/context-dot-dev/slopsans) — OpenType AI-cliché dictionary, contrast templates, and character n-gram passage ranker distilled from [`DualDet-v3-9B`](https://huggingface.co/ecogpt/dualdet-v3-9b) by [EcoGPT](https://ecogpt.com)
 
 ## License
 
-MIT
+MIT. `plugins/moonshine/template/slop/` bundles `SlopSans.woff2` (SIL Open Font License 1.1) and passage-ranker weights distilled from [`ecogpt/dualdet-v3-9b`](https://huggingface.co/ecogpt/dualdet-v3-9b) by [EcoGPT](https://ecogpt.com) under the EcoGPT Attribution License v1.0; see [`plugins/moonshine/template/slop/LICENSE.txt`](plugins/moonshine/template/slop/LICENSE.txt).
