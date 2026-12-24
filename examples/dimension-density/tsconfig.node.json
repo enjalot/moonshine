@@ -17,6 +17,7 @@
     "vite-plugin-moonshine-edit.ts",
     "vite-plugin-moonshine-feedback.ts",
     "vite-plugin-moonshine-icons.ts",
-    "vite-plugin-moonshine-layouts.ts"
+    "vite-plugin-moonshine-layouts.ts",
+    "vite-plugin-moonshine-slop.ts"
   ]
 }
